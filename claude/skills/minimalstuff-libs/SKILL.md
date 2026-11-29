@@ -21,6 +21,11 @@ Consumers never carry a `link:` or a `pnpm patch` on `@minimalstuff/*`: the cons
 1. Always in a worktree branched from `origin/main`, never in the main checkout (other sessions work in the same repo): `git -C <lib> fetch origin && git -C <lib> worktree add .worktrees/<consumer>-<topic> -b <branch> origin/main`. One worktree per need.
 2. In the worktree: `pnpm install`, then the change with the library's own rules (its CLAUDE.md, tests, a line under `## [Unreleased]` in `CHANGELOG.md`, `**Breaking:**` when it is one). Verify it in the library (tests, stories), not through the consumer.
 3. A branch left unfinished is rebased on `origin/main` when work resumes. `main` only ever holds finished work, because a release ships everything on it.
+4. A major in progress (breaking changes meant to ship together) lives on an integration branch named after it (`v6`), pushed to origin. Check for one first: `git -C <lib> branch -r --list 'origin/v*'`.
+   - Work for that major branches from `origin/v<N>` instead of `origin/main`, merges back into it, and is never released on its own.
+   - A fix or feature for the current major still branches from `origin/main` and is released as usual.
+   - To bring those releases into the major, merge `origin/main` into `v<N>` (never rebase or force-push it: other branches start from it).
+   - When the major is complete and the user asks for it, merge `origin/main` into `v<N>` once more, run the checks, fast-forward `main` (`git push origin v<N>:main`), then release.
 
 The user's go-ahead to do the change covers committing, pushing and releasing it: no need to ask again.
 
