@@ -2,6 +2,7 @@
 bat = "latest"
 bun = "latest"
 claude = "latest"
+cloudflared = "latest"
 delta = "latest"
 fastfetch = "latest"
 fzf = "latest"
