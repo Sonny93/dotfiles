@@ -22,7 +22,13 @@ zinit ice wait lucid atload'_zsh_autosuggest_start'
 zinit light zsh-users/zsh-syntax-highlighting
 
 export PATH="$HOME/.local/bin:$PATH"
-eval "$(mise activate zsh)"
+# Claude Code runs commands from a shell snapshot where mise's cd hook never
+# fires: shims resolve the project's pinned versions on every call instead.
+if [[ -n $CLAUDECODE ]]; then
+  eval "$(mise activate zsh --shims)"
+else
+  eval "$(mise activate zsh)"
+fi
 MACHINE_BADGES=(🔴 🟠 🟡 🟢 🔵 🟣 🟤 ⚪ 🟥 🟧 🟨 🟩 🟦 🟪 🟫 ⬜)
 
 compute_machine_badge() {
