@@ -34,7 +34,7 @@ These rules and the convention skills (`typescript-conventions`, `adonis-convent
 
 - `~/notes/<project>.md` (project = git root folder name, `.` and `:` replaced by `_`) holds the user's older ideas. Read it when planning work on a project or when asked what is pending. Never edit, reorder or delete the free notes (above the first `##`) or an existing idea without the user's go-ahead.
 - Trackers are private Notion databases, tickets written in French; public matters go to GitHub Issues and PRs, in English.
-- A `## Tracker` section in the notes file gives the tracker URL: new ideas and subjects become tickets there (search for an existing one first), never notes entries. Without a tracker, ask the user where a new idea goes.
+- A project's tracker is the Notion database `Projets > <Project> > To Do`, located through the `tracker` skill: new ideas and subjects become tickets there (search for an existing one first), never notes entries. Without a tracker, ask the user where a new idea goes.
 - Working on a note idea starts by turning it into a ticket (its content as the body), then removing it from the notes file. Without a tracker, when work completes an idea, propose removing it. After any change to `~/notes`, commit and push it.
 
 # Writing

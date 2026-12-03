@@ -67,7 +67,7 @@ status), then split them before starting:
 
 Use `notion-fetch` (or search first with `notion-search` if given a loose
 reference instead of a direct ID/URL) to load the ticket's current title,
-Status, Area, Type, and body content. Read the full body: it may already
+Status, Scope, Type, and body content. Read the full body: it may already
 contain scope notes, links, or prior progress from an earlier session.
 
 ### 2. Flag it In Progress
