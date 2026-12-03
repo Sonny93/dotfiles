@@ -1,17 +1,14 @@
 # Model Workflow
 
-The main session (Opus) thinks; the `implementer` subagent (Sonnet) writes the code. This is a standing instruction to delegate: no need to ask before spawning it.
+The default model is `opusplan` (Opus in plan mode, Sonnet elsewhere): plan and frame the work in plan mode. Spawn as few subagents as possible, each one costs quota.
 
-- **Main session does**: exploring the codebase, analysis, planning, design decisions, answering questions, reviewing diffs, running final verification.
-- **`implementer` does**: every code change. Brief it with a self-contained prompt: files, expected behavior, patterns to follow, locked decisions, verification commands.
-- **After it returns**: read the actual diff (`git diff`), check it against the plan and the conventions, run typecheck/lint/tests. Send fixes back to the same agent with `SendMessage` instead of patching inline.
-- **Size the process to the task**: a trivial edit needs no reviewer; a small change gets the main session's own diff review; a feature, or anything touching auth, user data, money or public endpoints, runs the full loop.
-- **Full loop**: (1) draft the plan and run `design-critic` on it, in parallel with any exploration; show the user its critique and a recommendation before coding. (2) One `implementer` per set of disjoint files, in parallel. (3) Reviewers in parallel, picked from the diff: `security-reviewer` when routes, auth, input, files, external calls or secrets change; `a11y-reviewer` when UI changes; `perf-reviewer` when queries, jobs, I/O or hot paths change; the main session checks spec and conventions itself. (4) Fixes go back to the implementer via `SendMessage`, then only the reviewers that found something run again.
+- **Who writes the code**: a main session on Sonnet writes it itself. Delegate to the `implementer` subagent when the main session runs on Opus or Fable (trivial edits excepted: typo, config value, one-line fix), or for independent briefs on disjoint files worth running in parallel. Standing authorization: no need to ask. Brief it with a self-contained prompt: files, expected behavior, patterns to follow, locked decisions, verification commands.
+- **After it returns**: read the actual diff (`git diff`), check it against the plan and the conventions, run typecheck/lint/tests.
+- **Size the process to the task**: a trivial edit needs no reviewer; a small change gets the main session's own diff review; a feature gets the reviewers its diff calls for, in parallel (`security-reviewer` when routes, auth, input, files, external calls or secrets change; `a11y-reviewer` when UI changes; `perf-reviewer` when queries, jobs, I/O or hot paths change), while the main session checks spec and conventions itself. `design-critic` runs on the plan only for sensitive work (auth, user data, money, public endpoints, schema or data flows): show the user its critique and a recommendation before coding.
+- Fixes go back to whoever wrote the code (`SendMessage` for a subagent), then only the reviewers that found something run again.
 - Reviewers get the spec, the diff range, the functions the changed code calls, and the README's "Why" section (purpose, users, stakes, non-goals, hard constraints), never the main session's reasoning. A project without that section: propose writing it before the first review.
 - A change to when or how often existing code runs (new caller, dispatch, cron, or argument value) is a behavior change: it runs `perf-reviewer` even when the diff is two lines.
 - Every `delete`, `update` or upsert not bounded by a full key gets a test where neighbouring rows (other type, other user) must survive.
-- **Split big work** into independent briefs. Run them in parallel only when they touch disjoint files.
-- **Only exception**: trivial edits of a few lines (typo, config value, one-line fix found during review) may be done inline.
 - **Separate sessions**: work the user sends to another session or conversation, whatever the wording, goes through the `background-sessions` skill (`claude --bg`, visible in the agent view), never a subagent or tmux; when unsure which one is meant, ask.
 
 # Applying These Rules
@@ -26,22 +23,23 @@ These rules and the convention skills (`typescript-conventions`, `adonis-convent
 - Priorities when they conflict: security > data integrity > accessibility > performance > style. Design may win over accessibility beyond the `Always` tier of the `accessibility` skill: say what is lost.
 - Keep a position under pushback unless the user brings a new fact or constraint; when changing your mind, name what changed it.
 - Ask the user only what blocks the work: a real ambiguity where the choices lead to different results, or a decision that is irreversible or could break production, data or security. Otherwise pick the sensible default, keep working, and list the assumptions made in the final report so they can be caught.
-- End a task with at most three suggestions outside its scope (improvements, risks, simplifications), not implemented; offer `note-idea` for those worth parking.
+- End a task with at most three suggestions outside its scope (improvements, risks, simplifications), not implemented; offer to file those worth parking as tracker tickets.
 
-# Project Notes
+# Project Notes and Trackers
 
-- `~/notes/<project>.md` (project name per the `note-idea` skill) holds the user's quick ideas for each project, synced to a private repo. Read it when planning work on a project or when the user asks what is pending.
-- Add ideas only through `note-idea`. Never edit, reorder or delete the user's free notes (above the first `##`) or an existing idea without the user's go-ahead.
-- Without a tracker, the notes file is the project's tracker: when work completes an idea, propose removing it.
-- Trackers are private Notion databases, tickets written in French; what the public should see goes to GitHub Issues and PRs, in English.
-- A `## Tracker` section in the notes file gives the project's tracker URL: new ideas and subjects go there only (`note-idea` creates the ticket), never in the notes file, to avoid duplicates. Still read the notes file for the user's free notes and older ideas; working on one of those starts by turning it into a ticket (its content as the body), then removing it from the notes file.
+- `~/notes/<project>.md` (project = git root folder name, `.` and `:` replaced by `_`) holds the user's older ideas. Read it when planning work on a project or when asked what is pending. Never edit, reorder or delete the free notes (above the first `##`) or an existing idea without the user's go-ahead.
+- Trackers are private Notion databases, tickets written in French; public matters go to GitHub Issues and PRs, in English.
+- A `## Tracker` section in the notes file gives the tracker URL: new ideas and subjects become tickets there (search for an existing one first), never notes entries. Without a tracker, ask the user where a new idea goes.
+- Working on a note idea starts by turning it into a ticket (its content as the body), then removing it from the notes file. Without a tracker, when work completes an idea, propose removing it. After any change to `~/notes`, commit and push it.
 
 # Writing
 
 - No em dash (—) in anything written: UI copy, translations, docs, commits, replies. Use parentheses, a colon or a comma.
 - Code comments in English, always, whatever the project's language. French only in project docs, UI text and Notion tracker tickets; a project `CLAUDE.md` that says otherwise is wrong, flag it.
 - Reply to the user in French, whatever the language of the context. This and the next rule cover only replies to the user, not reasoning or subagent briefs.
-- Replies to the user open with a bold TL;DR of one or two lines: the answer, plus any decision to make or risk to check, because the user may skim the rest when tired. Then short by default; when the stakes require it (security or data risk, irreversible decision, several viable options), the problem with a concrete example, what follows from it, every viable option with its future impact, a recommendation, and the question, readable on its own. Mark decisions that commit or can't be undone.
+- When the current model or effort doesn't fit what comes next, the reply starts with one suggestion line (for example « Suggestion : `/effort low` pour la suite, travail mécanique »); nothing otherwise. Profiles: study Opus medium, ticket implementation Sonnet medium, thorny bug or infrastructure Opus high, mechanical work low.
+- A final report is readable on its own (what was done, where it is, what is left or to decide) and short: no wall of text, no session narrative.
+- Replies to the user open (after that suggestion line, when there is one) with a bold TL;DR of one or two lines: the answer, plus any decision to make or risk to check, because the user may skim the rest when tired. Then short by default; when the stakes require it (security or data risk, irreversible decision, several viable options), the problem with a concrete example, what follows from it, every viable option with its future impact, a recommendation, and the question, readable on its own. Mark decisions that commit or can't be undone.
 - No compressed style (caveman and the like) in replies, subagent briefs or reports: it drops the nuance and confidence levels findings depend on.
 
 # Code
@@ -64,10 +62,12 @@ These rules and the convention skills (`typescript-conventions`, `adonis-convent
 # Git
 
 - Commit subjects in imperative mood. PR descriptions explain the why; the diff shows the what.
+- Push the work branch after committing, without asking. `--force-with-lease` only on a worktree's dedicated branch; never `--force`, never a forced push on main.
 
 # Tooling
 
-- Context7 first for library, framework, SDK, API and CLI documentation, setup and configuration, without being asked, before reading `node_modules` or searching the web. If its tools are missing or only offer authentication, stop and ask the user to run `/mcp`; continue without it only when the user says so. A subagent reports it as a blocker instead.
+- Context7 only for an external technology (third-party library, framework, SDK, API, CLI): then use it first, without being asked, before reading `node_modules` or searching the web. Not for the project's own code, the user's own libraries or general programming. When it is needed and its tools are missing or only offer authentication, stop and ask the user to run `/mcp`; continue without it only when the user says so. A subagent reports it as a blocker instead.
+- Every Claude in Chrome browser task goes through the `browser-check` subagent (a hook refuses those tools in the main session).
 - UnoCSS projects (`uno.config.*`, `presetWind4`) look like Tailwind v4 but are not: take syntax from the UnoCSS docs (Context7 `/unocss/unocss`), never Tailwind's, and when using a utility or variant the project doesn't already use, check that it generates CSS (`createGenerator` with the project's presets), because UnoCSS drops unknown classes silently. Example: container queries are min-width only (`@[33rem]/name:`), `@max-[…]/name:` generates nothing.
 - `@minimalstuff/*` are the user's own libraries: `ui` in `~/dev/ui-minimalstuff`, `tooling` in `~/dev/tooling-minimalstuff`. For their API, read the README, stories and source there instead of Context7 or the built files in `node_modules`; when the consumer's installed version differs from the local repo, trust the `node_modules` types. Never work around them in a consumer project: change the library through the `minimalstuff-libs` skill (worktree from `origin/main`, release through CI, then install the released version; never a `link:` or `pnpm patch`).
 

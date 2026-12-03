@@ -5,6 +5,9 @@
     "sessionUrl": false
   },
   "cleanupPeriodDays": 3650,
+  "model": "opusplan",
+  "autoCompactWindow": 250000,
+  "syncClaudeAiSkills": false,
   "enabledPlugins": {
     "context7@claude-plugins-official": true,
     "frontend-design@claude-plugins-official": true,
@@ -35,31 +38,19 @@
             "command": "bash \"$HOME/dotfiles/claude/hooks/require-skill.sh\""
           }
         ]
-      }
-    ],
-    "SessionStart": [
+      },
       {
-        "matcher": "startup|resume|clear|fork",
+        "matcher": "mcp__claude-in-chrome__.*",
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$HOME/dotfiles/claude/hooks/require-context7.sh\"",
-            "async": true
+            "command": "bash \"$HOME/dotfiles/claude/hooks/require-browser-check.sh\""
           }
         ]
       }
     ],
-    "UserPromptSubmit": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash \"$HOME/dotfiles/claude/hooks/require-context7.sh\"",
-            "timeout": 15
-          }
-        ]
-      }
-    ],
+    "SessionStart": [],
+    "UserPromptSubmit": [],
     "Stop": [
       {
         "hooks": [
