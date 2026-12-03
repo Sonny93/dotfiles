@@ -1,10 +1,11 @@
 ---
 name: notion-ticket
 description: >
-  Work a Notion ticket end-to-end: fetch it, flag it In Progress, do the
-  work, keep the ticket updated, stop and wait for the user's go-ahead
-  before committing anything, then move it to Done once committed. Use when the user says "occupe-toi
-  du ticket notion <id>", "prends le ticket <id>", or otherwise hands off
+  Implement a Ready Notion ticket end-to-end: fetch it, flag it In
+  Progress, do the work, keep the ticket updated, stop and wait for the
+  user's review before committing anything, then deliver it through
+  `livraison`. Use when the user says "occupe-toi du ticket notion <id>",
+  "prends le ticket <id>", or otherwise hands off
   one or several Notion tickets/cards to work on. When several unrelated
   tickets are handed at once, this session keeps one subject and the
   others run in their own background sessions. Requires at least one
@@ -20,9 +21,24 @@ don't guess which ticket, don't list the database and pick one yourself.
 
 Uses the `mcp__claude_ai_Notion__*` tools (Notion connector from claude.ai).
 
+## Ticket lifecycle
+
+`Needs Triage`, `Cadrage`, `Ready`, `In Progress`, `Done`, `Cancelled`. This
+skill only starts a `Ready` ticket:
+
+- `Needs Triage`, `Cadrage` or no status: stop and offer the `cadrage` skill.
+- `In Progress`, not started by this session: it is unfinished work, resume
+  it with the `reprise` skill.
+- `Done` or `Cancelled`: say so and stop.
+
+Never change a status to get past this gate. A tracker without a `Ready`
+option: ask.
+
 ## Several tickets
 
-When more than one ticket is handed at once, split them before starting:
+When more than one ticket is handed at once, check every status first (only
+`Ready` ones are worked or launched, the others are listed with their
+status), then split them before starting:
 
 - Group them into subjects. Related tickets (same feature or area, likely
   the same files, one depends on another, or they need the same context)
@@ -56,7 +72,7 @@ contain scope notes, links, or prior progress from an earlier session.
 
 ### 2. Flag it In Progress
 
-Before doing any other work, update the ticket's `Status` property to
+Once it passed the lifecycle gate and before doing any other work, update the ticket's `Status` property to
 `In Progress` via `notion-update-page`. Do this first, not after
 finishing: the board should reflect reality while work is happening,
 not just at the end.
@@ -67,10 +83,12 @@ user asked you to.
 
 ### 3. Do the work
 
-Implement whatever the ticket describes. Follow whatever project-specific
-conventions apply in the repo (framework skills, CLAUDE.md, existing
-patterns): this skill only governs the ticket lifecycle, not how to
-write the code.
+Implement whatever the ticket describes: its decisions are locked, its
+"Critères de fin" say when it is done. Read the repo's `docs/rules.md` when
+it exists, and update it in the same commit as the code when a business rule
+changes. Follow whatever project-specific conventions apply in the repo
+(framework skills, CLAUDE.md, existing patterns): this skill only governs the
+ticket lifecycle, not how to write the code.
 
 In a repository that uses devslot (a `devslot.toml`, a devslot block in
 `.env`, or a devslot message at session start), write code and start
@@ -92,25 +110,21 @@ factual and skimmable, not a transcript of the session.
 When the work is done:
 
 - Leave `Status` at `In Progress` while the user reviews the result.
-- **Do not** run `git commit` (or push). Report that the work is ready
-  for review and wait for the user's explicit go-ahead.
+- **Do not** commit yet. Report that the work is ready for review, with the
+  VS Code link to the worktree (format in `livraison`, step 4), and wait.
 
-### 6. Commit: only after explicit go-ahead
+### 6. Deliver: only after explicit go-ahead
 
-Once the user gives the green light:
-
-- Commit through the `commit` skill.
-- In a devslot worktree: commit there, then run `ds worktree land` from
-  the worktree to bring the commits onto the main checkout's branch (the
-  same go-ahead covers it). It only fast-forwards: if it says the base
-  moved, `git rebase <base>` in the worktree, resolve, commit, and run it
-  again. Any other refusal: explain it to the user and ask. Never push.
+Once the user approves the reviewed work, run the `livraison` skill: that
+approval covers its review step, as long as the diff has not changed since.
+Asked only to commit: use the `commit` skill, push the work branch, and
+leave the ticket `In Progress`.
 
 ### 7. Move the ticket to Done
 
-Once the commits are in, set `Status` to `Done` via `notion-update-page`.
+Once the work is delivered, set `Status` to `Done` via `notion-update-page`.
 Do the same for every ticket created or flagged In Progress during this
-session (e.g. sub-tickets filed for findings) whose work is committed;
-leave any whose work is still open at `In Progress` and say so in the
-report. The board is sorted by last edited time, so the ticket lands at
-the top of the Done column on its own.
+session (e.g. sub-tickets filed for findings) whose work is delivered; leave
+any whose work is still open at `In Progress` and say so in the report. The
+board is sorted by last edited time, so the ticket lands at the top of the
+Done column on its own.

@@ -11,6 +11,11 @@ The default model is `opusplan` (Opus in plan mode, Sonnet elsewhere): plan and 
 - Every `delete`, `update` or upsert not bounded by a full key gets a test where neighbouring rows (other type, other user) must survive.
 - **Separate sessions**: work the user sends to another session or conversation, whatever the wording, goes through the `background-sessions` skill (`claude --bg`, visible in the agent view), never a subagent or tmux; when unsure which one is meant, ask.
 
+# Ticket Workflow
+
+- Fixed path: framing (`cadrage`, up to the `Ready` status), then a separate implementation session (`notion-ticket`, `Ready` tickets only), then delivery (`livraison`). `handoff` and `reprise` carry unfinished work across sessions.
+- A repo's business rules live in its short `docs/rules.md`, updated in the same commit as the code.
+
 # Applying These Rules
 
 These rules and the convention skills (`typescript-conventions`, `adonis-conventions`, `react-conventions`) are defaults. When the project's `CLAUDE.md`, code patterns, framework or tooling require something else, follow the project; never add a rewrite or abstraction just to satisfy a rule. When you deviate, say which rule and why in one line.
@@ -62,7 +67,7 @@ These rules and the convention skills (`typescript-conventions`, `adonis-convent
 # Git
 
 - Commit subjects in imperative mood. PR descriptions explain the why; the diff shows the what.
-- Push the work branch after committing, without asking. `--force-with-lease` only on a worktree's dedicated branch; never `--force`, never a forced push on main.
+- Push the work branch after committing, without asking. `--force-with-lease` (right after `push`) only on a worktree's dedicated branch; never `--force`, never a forced push on main. Finished work reaches main through `livraison`.
 
 # Tooling
 

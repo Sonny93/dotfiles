@@ -20,7 +20,7 @@ Run `git status`, stage the relevant files by name (never `git add -A`) and chec
 
 ## 3. Push the branch
 
-`git push -u origin <branch>`, without reviewing the diff. `--force-with-lease` only on the worktree's dedicated branch when its history was rewritten; never `--force`, never main.
+`git push -u origin <branch>`, without reviewing the diff. When the history of the worktree's dedicated branch was rewritten, `git push --force-with-lease -u origin <branch>` (the flag right after `push`, where the permission rule matches it); never `--force`, never main.
 
 ## 4. Stop the environment
 

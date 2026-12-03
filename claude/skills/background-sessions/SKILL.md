@@ -31,7 +31,8 @@ The user names the subjects; one session each, never a split of your own. A subj
 
 The new session knows nothing of this conversation: the prompt must stand on its own.
 
-- A Notion ticket: `Occupe-toi du ticket Notion <url>` (it loads `notion-ticket`, which stops before committing), plus anything the user said about it.
+- A `Ready` Notion ticket: `Occupe-toi du ticket Notion <url>` (it loads `notion-ticket`, which stops before committing), plus anything the user said about it.
+- A ticket or subject still to frame: `/cadrage <url or subject>`, plus the same.
 - Anything else: the user's request in their words, plus the context this conversation holds that the session needs (files, decisions, constraints), and what to deliver (a report, a plan, a fix waiting for review).
 - Always add one line naming the other sessions launched at the same time and their subjects, so each stays in its scope.
 - Write it in French, the user's language.
@@ -41,18 +42,29 @@ The new session knows nothing of this conversation: the prompt must stand on its
 From the project directory, one command per session:
 
 ```bash
-claude --bg -n <project>-<short-name> [--worktree <short-name>] --permission-mode <mode> "<prompt>"
+claude --bg -n <project>-<short-name> [--worktree <short-name>] --model <model> --effort <effort> --permission-mode <mode> "<prompt>"
 ```
 
 - `<short-name>`: a few words in kebab-case from the subject (`franchise-rate-limit`, `etude-acces`).
 - `--worktree <short-name>` when the session may edit files in a git repository (a devslot repository requires it for edits); leave it out for a read-only study or a question.
 - `--permission-mode`: the mode this session runs in (`auto` in auto mode), unless the user says otherwise.
 - Quote the prompt safely (single quotes, or a heredoc into a variable) so apostrophes and backticks survive.
+- `--model` and `--effort` follow the subject, unless the user says otherwise:
+
+| Subject | `--model` | `--effort` |
+|---|---|---|
+| Study or question | `opus` | `medium` |
+| Framing (`cadrage`) | `opusplan` | `medium` |
+| Ticket implementation | `sonnet` | `medium` |
+| Thorny bug or infrastructure | `opus` | `high` |
+| Mechanical work | `sonnet` | `low` |
+
+- A session that edits files works on its own worktree branch and pushes it after committing; `main` only moves through `livraison`.
 
 ## 5. Check and report
 
 - `claude agents --json`: every new session must appear with its name. One missing: read `claude logs <id>` and say what went wrong.
-- Tell the user the session names and what each one does, in one short list.
+- Tell the user the session names, what each one does and its model and effort, in one short list.
 - Do not follow, answer for, or commit for these sessions: the user drives them from the agent view.
 
 ## Recovering a session started the wrong way
