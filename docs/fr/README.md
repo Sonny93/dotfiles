@@ -2,7 +2,7 @@
 
 [English](../../README.md)
 
-zsh, git, mise, tmux et Starship, répartis par machine : machine de dev et serveur.
+zsh, git, mise et Starship, répartis par machine : machine de dev et serveur.
 
 | Machine | Contenu | Vérifier avec |
 |---|---|---|
@@ -29,7 +29,6 @@ zsh, git, mise, tmux et Starship, répartis par machine : machine de dev et serv
 - [Commandes](#commandes)
 - [La commande update](#la-commande-update)
 - [Shell](#shell)
-- [tmux](#tmux)
 - [Claude Code](#claude-code)
 - [Sécurité](#sécurité)
 - [MOTD](#motd)
@@ -47,6 +46,7 @@ zsh, git, mise, tmux et Starship, répartis par machine : machine de dev et serv
 | Rôle de la machine (`dev` ou `server`), écrit par `just dev` / `just server` et lu par `update` | `~/.config/dotfiles/role` | Jamais |
 | Journal d'exécution de `update` (mode silencieux) et son rapport, les 14 plus récents de chaque sont gardés | `~/.local/state/dotfiles/update/<horodatage>.log` et `<horodatage>.report` | Jamais |
 | Journal de la mise à jour pacman en root lancée par `update` (propriété de root) | `/var/log/dotfiles/pacman-<horodatage>.log` | Jamais |
+| Topic ntfy des notifications Claude Code (`NTFY_TOPIC`) | `~/.zshenv` de chaque machine de dev | Jamais |
 | Délégation optionnelle de `update` : un exécutable qu'un dépôt privé peut installer, il remplace la recette du rôle et doit la lancer lui-même | `~/.config/dotfiles/update-hook` | Jamais |
 
 Le repo est public : on le clone en HTTPS, sans clé ni compte.
@@ -107,7 +107,7 @@ Le repo est public : on le clone en HTTPS, sans clé ni compte.
    just dev
    ```
 
-   `just dev` enchaîne `system`, `build-deps` (paquets pour compiler tmux), `shell`, `mise` (tous les outils), `tmux` (liens de la config tmux et du thème micro), `git` (config + hook gitleaks et shellcheck), `gh-auth`, `notes` (dépôt git des notes), `claude` (config Claude Code), puis `doctor-dev`, qui ne doit afficher que des lignes `OK` / `INFO`.
+   `just dev` enchaîne `system`, `build-deps` (chaîne de compilation C), `shell`, `mise` (tous les outils), `git` (config + hook gitleaks et shellcheck), `gh-auth`, `notes` (dépôt git des notes), `claude` (config Claude Code), puis `doctor-dev`, qui ne doit afficher que des lignes `OK` / `INFO`.
 
    Pas d'identité git par défaut : on la définit dans chaque repo (`git config user.name` / `user.email`). Pour une identité par défaut sur la machine, la mettre dans `~/.gitconfig.local` (section `[user]`).
 
@@ -188,20 +188,19 @@ exec zsh
 
 | Commande | Rôle | Dev | Serveur |
 |---|---|---|---|
-| `just dev` | Installer / mettre à jour une machine de dev, et enregistrer le rôle `dev` dans `~/.config/dotfiles/role` : `system`, `build-deps`, `shell`, `mise`, `tmux`, `git`, `gh-auth`, `notes`, `claude`, `doctor-dev` | ✓ | |
+| `just dev` | Installer / mettre à jour une machine de dev, et enregistrer le rôle `dev` dans `~/.config/dotfiles/role` : `system`, `build-deps`, `shell`, `mise`, `git`, `gh-auth`, `notes`, `claude`, `doctor-dev` | ✓ | |
 | `just server` | Installer / mettre à jour un serveur, et enregistrer le rôle `server` dans `~/.config/dotfiles/role` : `system`, `shell`, `doctor-server` | | ✓ |
 | `just system` | Mettre à jour les paquets système (apt ou pacman) | ✓ | ✓ |
-| `just build-deps` | Installer les paquets système pour compiler tmux (Debian : `build-essential`, `libncurses-dev`, `bison` ; Arch : `base-devel`, `ncurses`, `bison`) | ✓ | |
+| `just build-deps` | Installer la chaîne de compilation C du système, pour l'éditeur de liens de Rust et les modules Node natifs (Debian : `build-essential` ; Arch : `base-devel`) | ✓ | |
 | `just shell` | zsh, Starship et les outils mise du shell | ✓ | ✓ |
 | `just mise` | Installer / mettre à jour tous les outils de `mise/config.toml` | ✓ | |
-| `just tmux` | Lier la config tmux (`~/.config/tmux/tmux.conf`) et le thème micro Cobalt2 (`~/.config/micro/colorschemes/cobalt2.micro`) | ✓ | |
 | `just git` | Config git du repo + hook gitleaks et shellcheck | ✓ | |
 | `just notes` | Mettre `~/notes` en dépôt git relié au dépôt GitHub privé `notes` (créé sur la première machine, cloné ailleurs) | ✓ | |
 | `just gh-auth` | Connexion GitHub via `gh`, utilisée par git en HTTPS | ✓ | |
 | `just claude` | Lier la config Claude Code (CLAUDE.md, RTK.md, agents, skills, config rtk) et fusionner les réglages de base, désinstaller les plugins et marketplaces retirés de ceux-ci | ✓ | |
 | `just doctor-server` | Vérifier le shell | ✓ | ✓ |
-| `just doctor-dev` | Vérifier toute la machine de dev (lance aussi `doctor-server`), y compris les outils du menu Code et delta, dont git a besoin comme pager | ✓ | |
-| `just test` | Lancer les tests des scripts tmux (`tmux/*.test.sh`) sur un serveur tmux isolé, les tests de la barre d'état Claude (`claude/*.test.sh`), les tests des hooks Claude (`claude/hooks/*.test.sh`) et les tests des scripts partagés (`scripts/*.test.sh`) | ✓ | |
+| `just doctor-dev` | Vérifier toute la machine de dev (lance aussi `doctor-server`), y compris delta, dont git a besoin comme pager ; signale en `INFO` un `NTFY_TOPIC` absent | ✓ | |
+| `just test` | Lancer les tests de la barre d'état Claude (`claude/*.test.sh`), les tests des hooks Claude (`claude/hooks/*.test.sh`) et les tests des scripts partagés (`scripts/*.test.sh`) | ✓ | |
 | `just uninstall-omz` | Supprimer une ancienne install Oh My Zsh / Powerlevel10k | | |
 
 ## La commande update
@@ -214,7 +213,6 @@ Phases :
 
 1. **Pull** : fast-forward uniquement. Il est sauté avec un avertissement quand le repo n'est pas sur `main`, a des modifications suivies non commitées, n'a pas d'upstream ou a divergé, et continue sans pull hors ligne. Les commits entrants sont toujours listés, même en mode silencieux : cette liste est la seule relecture d'un code qui tournera en root. Quand des commits ont été fusionnés, `update` se relance pour exécuter la nouvelle version.
 2. **Application** : lance `~/.config/dotfiles/update-hook` quand un exécutable existe (il remplace la recette du rôle et doit la lancer lui-même), sinon `scripts/dev-update.sh` pour le rôle enregistré (`just dev` ou `just server`, une étape par recette). Sans rôle enregistré ni hook, lancer `just dev` ou `just server` une fois.
-3. **Claude Code** : relance les instances inactives dans tmux (`tmux/restart-claude.sh`).
 
 Fichiers, dans `${XDG_STATE_HOME:-~/.local/state}/dotfiles/update` (mode 700) :
 
@@ -256,29 +254,7 @@ zsh + [zinit](https://github.com/zdharma-continuum/zinit) (autosuggestions, synt
 
 Chaque machine reçoit une pastille colorée (emoji) calculée à partir de son nom d'hôte, affichée dans le titre d'onglet et dans le prompt : aucune configuration. En cas de collision entre deux machines, renommer l'une d'elles ou ajouter `export MACHINE_BADGE=🟢` dans `~/.zshenv` sur cette machine.
 
-## tmux
-
-Sur les machines de dev, tmux garde les sessions en vie quand la connexion SSH tombe. mise compile tmux depuis ses sources (plugin `mise-tmux`, avec `build-essential`, `libncurses-dev` et `bison` (Debian) ou `base-devel`, `ncurses` et `bison` (Arch) installés par `just build-deps`) : les binaires précompilés de `tmux/tmux-builds` ont des semaines de retard sur les versions de tmux. `tmux/tmux.conf` (lié par `just tmux`) ne contient que ce qui diffère des valeurs par défaut de tmux. Le préfixe est **Ctrl+A** (Ctrl+B sert à Claude Code pour passer une commande en arrière-plan).
-
-`t` ouvre ou rattache une session tmux. `t .` (ou tout chemin, par exemple `t ~/dev/app`), lancé depuis un projet (n'importe quel sous-dossier d'un repo git), ouvre ou rattache la session du projet, nommée d'après le dossier de la racine git, dans le premier onglet. Une session sur le point d'être créée demande d'abord sa disposition (fzf, `tmux/layouts.sh`) : « Claude + shells » (`Entrée` ou `w` : Claude Code à gauche, deux shells empilés à droite), « Claude seul » (`c`) ou « Shell seul » (`s`) ; `Échap` ne crée rien. `tmux/workspace.sh <disposition> <dossier> <session>` la construit. Dans une nouvelle session, Claude reprend la dernière conversation du dossier (`claude --continue`), par exemple après un redémarrage de tmux, mais seulement si le dossier en a une (`~/.claude/projects`), car `--continue` échoue sinon ; un onglet ajouté à une session existante démarre une conversation neuve, pour que deux onglets ne partagent jamais la même. `t <nom>` rattache la session de ce nom, ou la crée si `<nom>` est un projet connu (`~/dev/<nom>` ou `~/dotfiles`) ; sinon, si `gh` est installé, il clone dans `~/dev/<nom>` le dépôt GitHub de ce nom quand il figure dans le cache (nom comparé sans tenir compte de la casse, le dossier prend l'orthographe du dépôt ; la question de la disposition vient d'abord, puis le clone affiche sa progression, et un clone en échec est une erreur, jamais un dossier vide) ; sinon il crée le dossier de projet `~/dev/<nom>` (lettres, chiffres, `_`, `.` et `-`, sans commencer par `.` ni `-` ; pas de `git init`) après la question de la disposition. `Tab` complète les sessions, les projets et les noms des dépôts GitHub pas encore clonés. Le cache (`~/.cache/dotfiles/github-repositories`) liste vos dépôts et ceux de vos organisations, sans les dépôts archivés ni les forks, via `gh` ; il est rafraîchi en arrière-plan quand il a plus de 10 minutes, donc seule la toute première utilisation sur une machine peut attendre quelques secondes. Les décisions viennent du seul cache, jamais du réseau. Les dépôts qui ont déjà une session ou un dossier, `~/dotfiles` et `~/notes` ne sont jamais proposés. Sans `gh` (serveurs), aucun comportement GitHub. `t` seul rattache la dernière session, ou ouvre le sélecteur de sessions quand on est déjà dans tmux ; sans aucune session, il ouvre le sélecteur directement dans le terminal, limité aux projets : `Entrée` crée la session du projet choisi (après la question de la disposition) et s'y rattache, `Échap` ne crée rien. Quand Claude se termine, son pane reste ouvert sur un shell. Dans tmux, `t` bascule vers la session sans en imbriquer une autre.
-
-tmux se résume à deux notions : la session (en général un projet) et l'onglet. `Alt+n` ou `Ctrl+A` puis `c` ouvre le menu « Nouvel onglet » : Claude + shells (`w`), Claude seul (`c`) ou shell seul (`s`), dans le dossier du pane courant (`tmux/new-tab-menu.conf`, défini une seule fois et réutilisé par la palette ; chaque entrée appelle `tmux/workspace.sh` avec sa disposition).
-
-`Ctrl+A` puis `s` ouvre un sélecteur unique (fzf dans un popup) : les sessions ouvertes en arbre (la courante est marquée), chacune suivie de ses onglets avec le même libellé que la barre du haut, puis les dossiers de `~/dev` et `~/dotfiles` sans session, puis les dépôts GitHub pas encore clonés (`<owner>/<nom>  (GitHub, à cloner)`, seulement avec `gh`) : `Entrée` demande la disposition, clone dans `~/dev/<nom>`, puis ouvre la session. L'onglet courant est présélectionné, l'aperçu montre le pane de l'onglet visé, et le nom de la session reste filtrable depuis chaque onglet. `Entrée` bascule vers la session ou l'onglet, en créant la session d'un projet après la question de la disposition, `Échap` ferme sans rien faire (`tmux/session-picker.sh` ; `just test` vérifie le parcours des sessions sur un serveur tmux isolé, `tmux/session-flow.test.sh`). Un nom tapé dans le sélecteur peut devenir un nouveau projet : `Entrée` sur une saisie qui ne correspond à rien, ou `Alt+Entrée` quelles que soient les correspondances (l'en-tête affiche `créer ~/dev/<saisie>`), crée le dossier `~/dev/<nom>` après la question de la disposition (ou clone le dépôt quand le nom saisi est dans le cache GitHub) (même règle de nom que `t <nom>`, pas de `git init` ; un nom invalide affiche une erreur ; `Échap` à la question de la disposition ne crée rien). L'arborescence native des sessions et des onglets reste dans la palette.
-
-`Ctrl+A` puis `n` ouvre les notes libres du projet dans un popup (micro en thème Cobalt2, `micro/colorschemes/cobalt2.micro`, lié par `just tmux` ; raccourcis à la VS Code : `Ctrl+S` sauve, `Ctrl+Q` ferme, `Ctrl+C` copie la sélection dans le presse-papiers du poste (OSC 52), sauvegarde automatique, historique `Ctrl+Z` conservé après fermeture). Le fichier est `~/notes/<projet>.md`, hors des repos ; le projet est le dossier de la racine git du pane courant, créé avec un titre au premier usage (`tmux/notes.sh`). `~/notes` est un dépôt git : l'ouverture fait un pull, chaque fermeture commite puis pousse vers le dépôt GitHub privé `notes` créé par `just notes`. Les commits sont signés `notes <notes@localhost>`, une adresse inconnue de GitHub : ils ne gonflent pas le graphe de contributions du profil. En cas de conflit ou d'échec, un message tmux le signale : demander à Claude de synchroniser `~/notes`. Cette touche remplace le `next-window` natif de tmux : `Alt+1` … `Alt+9` changent d'onglet.
-
-La barre d'état tient sur deux lignes, en couleurs Cobalt2 : la première liste les sessions (la courante en jaune), la seconde les onglets, chacun nommé d'après le titre de son pane Claude, avec un seul rappel à droite : `Alt+h` (sans préfixe) ouvre la fiche de tous les raccourcis. Une cloche dans n'importe quel pane de l'onglet colore son onglet en rose ; Claude sonne via `claude/hooks/ring-bell.sh` dès qu'il termine un tour (pas tant que des tâches en arrière-plan ou des réveils programmés sont en attente : il sonne quand il a vraiment fini), quand un tour échoue, et quand il attend une réponse (permission, question) ; `preferredNotifChannel` vaut `notifications_disabled` dans `claude/settings.json`, donc la cloche intégrée d'inactivité, en retard de 60 s et aveugle aux shells en arrière-plan, ne sonne jamais. `Alt+1` … `Alt+9` changent d'onglet sans préfixe, et `Alt+&` … `Alt+ç` (la rangée de chiffres AZERTY) font de même.
-
-`Alt+g` (sans préfixe) ouvre le menu « Code », en lecture seule (`tmux/code-menu.conf`, aussi dans la palette) : `d` affiche le diff du travail en cours dans diffnav (`tmux/code-diff.sh`), qui se rafraîchit toutes les 2 secondes et inclut les nouveaux fichiers non suivis, fichiers ignorés exclus (`tmux/working-tree-diff.sh` l'imprime) ; `f` parcourt les fichiers du dépôt avec fzf et un aperçu bat (`tmux/code-files.sh`, `Entrée` ouvre un fichier en plein écran, `q` revient, `Échap` ferme) ; `r` cherche dans le contenu des fichiers avec ripgrep et fzf (`tmux/code-search.sh` : on tape pour chercher, une regex est acceptée, insensible à la casse sauf si la saisie contient une majuscule, `Entrée` ouvre le fichier en plein écran à la ligne trouvée, `q` revient aux résultats, `Échap` ferme) ; `c` parcourt les commits de la branche courante avec fzf et un aperçu delta (`tmux/code-log.sh` : on tape pour filtrer, un merge est montré face à son premier parent, `Entrée` ouvre le commit dans diffnav, `q` revient à la liste, `Échap` ferme). Quand le dépôt a plusieurs worktrees (ceux des agents Claude, par exemple), chaque vue demande d'abord lequel (`tmux/pick-worktree.sh`), le plus récemment modifié en premier, `Échap` ferme. Rien dans ces vues ne peut modifier le dépôt. Dans un shell, `git diff`, `git show` et `git log -p` passent par delta (`.gitconfig` ; `n` / `N` sautent au fichier suivant / précédent). `diffnav`, `bat`, `ripgrep` et `delta` sont installés par mise sur les machines de dev, pas sur les serveurs.
-
-`Ctrl+A` puis `Ctrl+K` ouvre une palette de commandes (fzf dans un popup) : les actions de `tmux/palette.tsv` (libellé, raccourci, commande tmux ; une action = une ligne), `Entrée` lance la commande sur le pane d'où la palette a été ouverte, `Échap` ferme (`tmux/command-palette.sh`).
-
-Après `update`, les instances Claude Code déjà ouvertes gardent l'ancien binaire : l'action « Relancer les Claude Code inactifs » de la palette relance celles qui sont inactives avec `claude --resume`, passe celles qui travaillent et celles déjà à jour (`tmux/restart-claude.sh`).
-
-Les raccourcis vivent dans `tmux/cheatsheet.md` ; `Alt+h` (sans préfixe) l'ouvre dans tmux.
-
-`tmux ls` liste les sessions. La souris est activée : glisser sélectionne du texte dans un seul pane sans le copier, `Ctrl+C` ou `Entrée` le copie dans le presse-papiers du poste, un clic ou `Échap` annule.
+Sur les machines de dev, `git diff`, `git show` et `git log -p` passent par delta (`.gitconfig` ; `n` / `N` sautent au fichier suivant / précédent). mise y installe `delta`, `bat` et `ripgrep`, pas sur les serveurs.
 
 ## Claude Code
 
@@ -291,6 +267,7 @@ Les raccourcis vivent dans `tmux/cheatsheet.md` ; `Alt+h` (sans préfixe) l'ouvr
 - **Trackers** : `/tracker` retrouve le tracker Notion privé d'un projet (`Projets > <Projet> > To Do`), en crée un, ou l'audite par rapport au schéma et à la vue Kanban communs.
 - **Lien de relecture VS Code** : sur une machine de dev jointe en SSH, ajouter `export VSCODE_SSH_ALIAS=<alias>` dans `~/.zshenv`, avec l'alias `Host` que le poste de travail utilise pour cette machine. L'alias reste hors du repo. Sans lui, `/livraison` donne le chemin du worktree.
 - **Permissions de push** : les réglages de base autorisent `git push --force-with-lease` et refusent `--force`, `-f`, `+refspec`, `--mirror`, la suppression de `main`, et un push forcé qui nomme `main` ou aucune branche (`HEAD`, `--all`) ; le push simple de `main` n'est pas refusé. Les règles portent sur le texte de la commande : des formes comme `git -C <chemin> push` ou `git -c <clé>=<valeur> push` leur échappent. Les vérifier avec `/permissions` après `just claude`.
+- **Notifications** : `claude/hooks/notify-ntfy.sh`, référencé par les réglages de base (hooks `Stop`, `StopFailure` et `Notification`), pousse une notification via [ntfy.sh](https://ntfy.sh) quand un tour se termine (pas tant que des tâches en arrière-plan ou des réveils programmés sont en attente), quand il échoue, et quand Claude attend une réponse. Elle envoie le nom de la machine, le nom du dossier et une phrase fixe, rien de ce que Claude a écrit. `preferredNotifChannel` vaut `notifications_disabled`, donc la notification d'inactivité intégrée ne la double jamais. Pour l'activer sur une machine de dev : générer un topic impossible à deviner (`openssl rand -hex 16`), s'y abonner dans l'application ntfy, ajouter `export NTFY_TOPIC=<topic>` à `~/.zshenv`, puis ouvrir un nouveau shell et relancer Claude Code, sessions en arrière-plan comprises. Quiconque connaît le topic peut lire et envoyer ces notifications : il reste hors du dépôt. Sans `NTFY_TOPIC`, rien n'est envoyé.
 - **rtk** : `rtk` (installé par `just mise`) compresse la sortie des commandes avant qu'elle n'atteigne Claude. Les réglages de base déclarent son hook `PreToolUse` (`rtk hook claude`) et `CLAUDE.md` importe `RTK.md` : aucun `rtk init` à lancer. Ne pas relancer `rtk init -g` (il modifierait `settings.json` et écrirait à travers le lien `RTK.md`) ; si une nouvelle version de rtk change `RTK.md`, le régénérer ailleurs et le copier dans `claude/RTK.md`. `rtk/config.toml` est lié vers `~/.config/rtk/config.toml` et ne contient que des surcharges des valeurs par défaut de rtk : il exclut `pnpm run lint`, `pnpm lint` et `npm run lint` de la réécriture, car rtk les transformerait en `rtk lint`, un run ESLint uniquement qui échoue sur les projets lintés avec oxlint.
 - `claude/statusline.sh` est référencé directement par les réglages de base : rien à installer. Il colore les usages 5h et 7d selon le rythme (usage comparé à la part écoulée de la fenêtre, avec `+N` points quand il est en avance et `-N` quand il est en retard, au-delà de la tolérance sur le 5h, toujours sur le 7d) et affiche les quotas les plus récents connus toutes sessions confondues plutôt que ceux, périmés, de chaque session. Une session dont les valeurs viennent de changer est crue même quand elles sont plus basses, pour qu'une réinitialisation de quota en cours de fenêtre apparaisse. Il journalise chaque changement des quotas dans `~/.local/state/claude/quota-usage.tsv` (`$XDG_STATE_HOME/claude/` si défini), pour calibrer les seuils.
 - **Garde des skills de doc et de code** : `claude/hooks/require-skill.sh`, référencé par les réglages de base (hook `PreToolUse` sur `Edit|Write`), refuse toute modification d'un `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md` ou `.claude/rules/*.md` tant que le skill `claude-md` n'a pas été chargé, d'un `README.md`, `docs/**/*.md`, `CONTRIBUTING.md`, `DEPLOY.md`, `PUBLISHING.md` ou `SECURITY.md` tant que le skill `project-docs` ne l'a pas été, et des fichiers TypeScript tant que `typescript-conventions` ne l'a pas été (plus `react-conventions` pour les `.tsx`, `adonis-conventions` pour les `.ts` d'un projet AdonisJS, repéré par son `adonisrc.ts`). Les fichiers de déclaration, `dist/`, `build/`, `.adonisjs/` et `node_modules/` sont ignorés, ainsi que `CHANGELOG.md` et `docs/adr/`. Un skill compte comme chargé quand il a été invoqué dans la session de l'agent qui édite, ou préchargé par la définition de cet agent (`skills:` dans `agents/<nom>.md`).
@@ -303,7 +280,7 @@ Avant de remplacer quoi que ce soit, `just claude` déplace l'existant dans `~/.
 - **Hors repo** : les skills installés par `npx skills` ou par des plugins restent hors du repo.
 - Seuls les réglages indépendants de la machine et non sensibles vont dans `claude/settings.json`.
 
-`c` ouvre la vue des agents (`claude agents`, sessions en arrière-plan) depuis `~/dev`, pour que `@` tapé dans un prompt liste les projets où lancer la session ; le dossier courant du shell ne change pas. Ses arguments vont à `claude agents` (par exemple `c --cwd ~/dev/app`). `Entrée` sur une ligne ouvre la session et `←` revient à la liste, d'où l'absence de raccourci `attach` séparé. Les réglages de base gardent les transcripts 10 ans (`cleanupPeriodDays: 3650`, car `0` est refusé) : une session supprimée de la liste reste lisible et reprenable avec `claude --resume`.
+`c` ouvre la vue des agents (`claude agents`, sessions en arrière-plan, qui continuent quand la connexion SSH tombe) depuis `~/dev`, pour que `@` tapé dans un prompt liste les projets où lancer la session ; le dossier courant du shell ne change pas. Ses arguments vont à `claude agents` (par exemple `c --cwd ~/dev/app`). `Entrée` sur une ligne ouvre la session et `←` revient à la liste, d'où l'absence de raccourci `attach` séparé. Les réglages de base gardent les transcripts 10 ans (`cleanupPeriodDays: 3650`, car `0` est refusé) : une session supprimée de la liste reste lisible et reprenable avec `claude --resume`.
 
 ## Sécurité
 

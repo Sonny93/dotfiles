@@ -56,7 +56,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$HOME/dotfiles/claude/hooks/ring-bell.sh\"",
+            "command": "bash \"$HOME/dotfiles/claude/hooks/notify-ntfy.sh\"",
             "timeout": 5
           }
         ]
@@ -67,7 +67,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$HOME/dotfiles/claude/hooks/ring-bell.sh\"",
+            "command": "bash \"$HOME/dotfiles/claude/hooks/notify-ntfy.sh\"",
             "timeout": 5
           }
         ]
@@ -78,7 +78,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$HOME/dotfiles/claude/hooks/ring-bell.sh\"",
+            "command": "bash \"$HOME/dotfiles/claude/hooks/notify-ntfy.sh\"",
             "timeout": 5
           }
         ]

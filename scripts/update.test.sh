@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests of update.sh against a temporary origin, clone, config and state directory, with stubbed just, tmux, sudo and gh.
+# Tests of update.sh against a temporary origin, clone, config and state directory, with stubbed just, sudo and gh.
 # Usage: update.test.sh
 #   prints `ok <name>` or `FAIL <name>: <detail>` per test and a summary line; exits 1 when a test failed
 # Isolation: everything lives in a mktemp -d sandbox removed on exit; the real repo, config and git config are never touched.
@@ -48,9 +48,8 @@ echo "sudo \$*" >>"$SANDBOX/sudo_calls"
 [ "\$*" = "-v" ] && [ -e "$SANDBOX/sudo_login_fails" ] && exit 1
 exit 0
 STUB
-    printf '#!/usr/bin/env bash\nexit 1\n' >"$SANDBOX/bin/tmux"
     printf '#!/usr/bin/env bash\nexit 1\n' >"$SANDBOX/bin/gh"
-    chmod +x "$SANDBOX/bin/just" "$SANDBOX/bin/tmux" "$SANDBOX/bin/sudo" "$SANDBOX/bin/gh"
+    chmod +x "$SANDBOX/bin/just" "$SANDBOX/bin/sudo" "$SANDBOX/bin/gh"
     printf '%s' '{"recipes":{"dev":{"dependencies":[{"recipe":"record-role","arguments":["dev"]},{"recipe":"system","arguments":[]},{"recipe":"build-deps","arguments":[]},{"recipe":"gh-auth","arguments":[]},{"recipe":"doctor-dev","arguments":[]}]}}}' >"$SANDBOX/dump.json"
 }
 

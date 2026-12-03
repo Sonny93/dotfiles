@@ -9,7 +9,7 @@ The default model is `opusplan` (Opus in plan mode, Sonnet elsewhere): plan and 
 - Reviewers get the spec, the diff range, the functions the changed code calls, and the README's "Why" section (purpose, users, stakes, non-goals, hard constraints), never the main session's reasoning. A project without that section: propose writing it before the first review.
 - A change to when or how often existing code runs (new caller, dispatch, cron, or argument value) is a behavior change: it runs `perf-reviewer` even when the diff is two lines.
 - Every `delete`, `update` or upsert not bounded by a full key gets a test where neighbouring rows (other type, other user) must survive.
-- **Separate sessions**: work the user sends to another session or conversation, whatever the wording, goes through the `background-sessions` skill (`claude --bg`, visible in the agent view), never a subagent or tmux; when unsure which one is meant, ask.
+- **Separate sessions**: work the user sends to another session or conversation, whatever the wording, goes through the `background-sessions` skill (`claude --bg`, visible in the agent view), never a subagent; when unsure which one is meant, ask.
 
 # Ticket Workflow
 

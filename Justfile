@@ -2,9 +2,9 @@ home := env_var('HOME')
 dotfiles := home + '/dotfiles'
 shell_tools := 'starship fzf just fastfetch'
 hook_tools := 'gitleaks shellcheck'
-code_tools := 'delta diffnav bat rg'
-debian_build_packages := 'build-essential libncurses-dev bison'
-arch_build_packages := 'base-devel ncurses bison'
+code_tools := 'delta bat rg'
+debian_build_packages := 'build-essential'
+arch_build_packages := 'base-devel'
 
 [private]
 default: help
@@ -30,7 +30,7 @@ record-role role:
     printf '%s\n' "{{role}}" >"$config_directory/role"
 
 # Set up or update a dev machine
-dev: (record-role 'dev') system build-deps shell mise tmux git gh-auth notes claude doctor-dev
+dev: (record-role 'dev') system build-deps shell mise git gh-auth notes claude doctor-dev
     #!/usr/bin/env bash
     echo "Dev setup done. Reload the shell with 'exec zsh'."
 
@@ -64,7 +64,7 @@ system:
             ;;
     esac
 
-# Install the system packages mise needs to build tools from source (tmux)
+# Install the system C toolchain (Rust linker, native Node modules)
 build-deps:
     #!/usr/bin/env bash
     set -e
@@ -110,16 +110,6 @@ mise:
     mise install
     mise upgrade
     echo "Tools installed/updated via mise."
-
-# Link the tmux config and the micro colorscheme used by the notes popup
-tmux:
-    #!/usr/bin/env bash
-    set -e
-    mkdir -p {{home}}/.config/tmux
-    ln -sf {{dotfiles}}/tmux/tmux.conf {{home}}/.config/tmux/tmux.conf
-    mkdir -p {{home}}/.config/micro/colorschemes
-    ln -sf {{dotfiles}}/micro/colorschemes/cobalt2.micro {{home}}/.config/micro/colorschemes/cobalt2.micro
-    echo "tmux config and micro colorscheme linked."
 
 # Wire the repo git config and gitleaks hook
 git:
@@ -352,12 +342,12 @@ doctor-server:
         info "update hands off to $(readlink -f "$config_directory/update-hook")"
     fi
 
-# Run the script tests: tmux ones on an isolated tmux server (needs tmux), the Claude status line, the Claude hooks and the shared scripts
+# Run the script tests: the Claude status line, the Claude hooks and the shared scripts
 test:
     #!/usr/bin/env bash
     set -euo pipefail
     failed=0
-    for test_file in {{dotfiles}}/tmux/*.test.sh {{dotfiles}}/claude/*.test.sh {{dotfiles}}/claude/hooks/*.test.sh {{dotfiles}}/scripts/*.test.sh; do
+    for test_file in {{dotfiles}}/claude/*.test.sh {{dotfiles}}/claude/hooks/*.test.sh {{dotfiles}}/scripts/*.test.sh; do
         "$test_file" || failed=1
     done
     exit "$failed"
@@ -436,12 +426,15 @@ doctor-dev: doctor-server
     else
         warn "build packages missing, run 'just build-deps'"
     fi
-    check_link "{{home}}/.config/tmux/tmux.conf" "{{dotfiles}}/tmux/tmux.conf" tmux
-    check_link "{{home}}/.config/micro/colorschemes/cobalt2.micro" "{{dotfiles}}/micro/colorschemes/cobalt2.micro" tmux
     if [ -d "{{home}}/notes/.git" ] && git -C "{{home}}/notes" remote get-url origin >/dev/null 2>&1; then
         ok "~/notes is a git repo with a remote"
     else
         warn "~/notes is not a git repo with a remote, run 'just notes'"
+    fi
+    if [ -n "${NTFY_TOPIC:-}" ]; then
+        ok "NTFY_TOPIC set, Claude Code notifications go to ntfy"
+    else
+        info "NTFY_TOPIC unset, no ntfy notification (add 'export NTFY_TOPIC=<topic>' to ~/.zshenv)"
     fi
     eval "$(mise env -s bash)"
     claude_home="{{home}}/.claude"

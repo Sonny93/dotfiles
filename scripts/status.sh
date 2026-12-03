@@ -106,10 +106,6 @@ print_step_plan() {
     printf 'Étapes (%s) : %s\n' "$#" "$plan_text"
 }
 
-end_step_plan() {
-    unset UPDATE_STEP_TOTAL
-}
-
 report_skipped_step() {
     is_progress_enabled || return 0
     print_marked_line "$COLOR_YELLOW" "–" "$(format_step_label "$1") (ignoré)"

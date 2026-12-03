@@ -9,12 +9,12 @@ description: >
   à part", "en parallèle dans d'autres sessions", "ouvre une session pour",
   "start a new session/conversation for", "run these in separate sessions".
   The subjects can be anything (a Notion ticket, a study, a bug, a
-  question). Never use a subagent or tmux for these requests.
+  question). Never use a subagent for these requests.
 ---
 
 # Background sessions
 
-The user follows sessions from the agent view (`claude agents`) and Remote Control, and answers their questions there. A subagent dies with this conversation and is invisible there; a session started in tmux is invisible there too, and its questions wait unseen.
+The user follows sessions from the agent view (`claude agents`) and Remote Control, and answers their questions there. A subagent dies with this conversation and is invisible there.
 
 ## 1. Decide it is a session request
 
@@ -69,4 +69,4 @@ claude --bg -n <project>-<short-name> [--worktree <short-name>] --model <model> 
 
 ## Recovering a session started the wrong way
 
-A session started in tmux or another interactive terminal: find its `sessionId` in `claude agents --json`, stop its process (`tmux kill-session -t <name>` for tmux), then `claude --bg --resume <sessionId> -n <name> --permission-mode <mode>`; it keeps its working directory and conversation. A question it was showing is lost: send it a message (SendMessage to its name) asking it to ask again.
+A session started in an interactive terminal: find its `sessionId` in `claude agents --json`, stop its process, then `claude --bg --resume <sessionId> -n <name> --permission-mode <mode>`; it keeps its working directory and conversation. A question it was showing is lost: send it a message (SendMessage to its name) asking it to ask again.

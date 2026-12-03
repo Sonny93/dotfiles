@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pulls the dotfiles repo (fast-forward only), re-applies the machine setup, then restarts idle Claude Code instances.
+# Pulls the dotfiles repo (fast-forward only), then re-applies the machine setup.
 # Usage: update.sh [--verbose]
 #   default is quiet: banners, one result line per step, the pulled commits and a final summary; everything else goes to UPDATE_LOG
 #   --verbose prints the full output of every step instead (no UPDATE_LOG)
@@ -159,7 +159,7 @@ pull_dotfiles() {
 }
 
 run_pull_step() {
-    print_banner "$STEP_STYLE" "1/3 dotfiles (git pull)"
+    print_banner "$STEP_STYLE" "1/2 dotfiles (git pull)"
     if [ "${DOTFILES_UPDATE_PULLED:-}" = "1" ]; then
         echo "Pulled already, running the pulled version"
         return 0
@@ -202,7 +202,7 @@ run_setup_recipe() {
 }
 
 run_apply_step() {
-    print_banner "$STEP_STYLE" "2/3 Apply"
+    print_banner "$STEP_STYLE" "2/2 Apply"
     if [ -x "$HOOK_PATH" ]; then
         run_container_step "update hook" "$HOOK_PATH"
         return
@@ -210,18 +210,8 @@ run_apply_step() {
     run_setup_recipe
 }
 
-run_claude_step() {
-    end_step_plan
-    print_banner "$STEP_STYLE" "3/3 Claude Code instances (tmux)"
-    if command -v claude >/dev/null && tmux list-sessions >/dev/null 2>&1; then
-        run_quiet_step "Claude Code restart" "$DOTFILES_DIRECTORY/tmux/restart-claude.sh"
-        return
-    fi
-    print_step_ok "No Claude Code in tmux, nothing to reload"
-}
-
 run_steps() {
-    run_pull_step && run_apply_step && run_claude_step
+    run_pull_step && run_apply_step
 }
 
 main() {

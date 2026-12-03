@@ -70,21 +70,6 @@ if [[ $SHLVL -eq 1 ]]; then
   cd
 fi
 
-if (( $+commands[tmux] )); then
-  t() {
-    ~/dotfiles/tmux/session.sh "$@"
-  }
-
-  _t() {
-    if [[ $PREFIX == */* || $PREFIX == .* ]]; then
-      _files -/
-      return
-    fi
-    compadd -- ${(f)"$(~/dotfiles/tmux/session.sh --complete)"}
-  }
-  compdef _t t
-fi
-
 if (( $+commands[claude] )) && [[ -d ~/dev ]]; then
   c() {
     (builtin cd ~/dev && claude agents "$@")
