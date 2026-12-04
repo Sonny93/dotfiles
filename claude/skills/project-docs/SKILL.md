@@ -40,7 +40,7 @@ Stays out:
 ## Work tracking lives outside the repo
 
 - Multi-phase plans → `~/.claude/plans/` (`plan-phase` skill).
-- Ideas, tickets and roadmaps → the project's private Notion tracker (older ideas may sit in `~/notes/<project>.md`), or GitHub Issues for what the public should see. The README never links the private tracker: it points to GitHub Issues.
+- Ideas, tickets and roadmaps → the project's private Notion tracker, or GitHub Issues for what the public should see. The README never links the private tracker: it points to GitHub Issues.
 - Architecture decisions → ADRs in `docs/adr/` (`domain-modeling` skill).
 - A TODO, PLAN, AUDIT or NOTES file found in a repo: list what is live, done or stale, propose where the live items go, and delete the file only once the user agrees. Git history is the archive; no `docs/archive/`.
 

@@ -17,7 +17,7 @@ Takes a ticket URL or ID, or a subject in the user's words. With neither, ask an
 Plan mode refuses Notion writes, so this comes first. In a session already in plan mode, read only and do these writes after leaving it.
 
 - A ticket: fetch it with its parent. `Ready`, `In Progress`, `Done` or `Cancelled`: ask before framing it again.
-- A subject: search the project's tracker (see "Project Notes and Trackers" in `CLAUDE.md`), then create the ticket, in French.
+- A subject: search the project's tracker (see "Trackers" in `CLAUDE.md`), then create the ticket, in French.
 - Set `Status` to `Cadrage`.
 
 ## 2. Think in plan mode

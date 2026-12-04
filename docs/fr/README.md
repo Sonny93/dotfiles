@@ -107,7 +107,7 @@ Le repo est public : on le clone en HTTPS, sans clé ni compte.
    just dev
    ```
 
-   `just dev` enchaîne `system`, `build-deps` (chaîne de compilation C), `shell`, `mise` (tous les outils), `git` (config + hook gitleaks et shellcheck), `gh-auth`, `notes` (dépôt git des notes), `claude` (config Claude Code), puis `doctor-dev`, qui ne doit afficher que des lignes `OK` / `INFO`.
+   `just dev` enchaîne `system`, `build-deps` (chaîne de compilation C), `shell`, `mise` (tous les outils), `git` (config + hook gitleaks et shellcheck), `gh-auth`, `claude` (config Claude Code), puis `doctor-dev`, qui ne doit afficher que des lignes `OK` / `INFO`.
 
    Pas d'identité git par défaut : on la définit dans chaque repo (`git config user.name` / `user.email`). Pour une identité par défaut sur la machine, la mettre dans `~/.gitconfig.local` (section `[user]`).
 
@@ -188,14 +188,13 @@ exec zsh
 
 | Commande | Rôle | Dev | Serveur |
 |---|---|---|---|
-| `just dev` | Installer / mettre à jour une machine de dev, et enregistrer le rôle `dev` dans `~/.config/dotfiles/role` : `system`, `build-deps`, `shell`, `mise`, `git`, `gh-auth`, `notes`, `claude`, `doctor-dev` | ✓ | |
+| `just dev` | Installer / mettre à jour une machine de dev, et enregistrer le rôle `dev` dans `~/.config/dotfiles/role` : `system`, `build-deps`, `shell`, `mise`, `git`, `gh-auth`, `claude`, `doctor-dev` | ✓ | |
 | `just server` | Installer / mettre à jour un serveur, et enregistrer le rôle `server` dans `~/.config/dotfiles/role` : `system`, `shell`, `doctor-server` | | ✓ |
 | `just system` | Mettre à jour les paquets système (apt ou pacman) | ✓ | ✓ |
 | `just build-deps` | Installer la chaîne de compilation C du système, pour l'éditeur de liens de Rust et les modules Node natifs (Debian : `build-essential` ; Arch : `base-devel`) | ✓ | |
 | `just shell` | zsh, Starship et les outils mise du shell | ✓ | ✓ |
 | `just mise` | Installer / mettre à jour tous les outils de `mise/config.toml` | ✓ | |
 | `just git` | Config git du repo + hook gitleaks et shellcheck | ✓ | |
-| `just notes` | Mettre `~/notes` en dépôt git relié au dépôt GitHub privé `notes` (créé sur la première machine, cloné ailleurs) | ✓ | |
 | `just gh-auth` | Connexion GitHub via `gh`, utilisée par git en HTTPS | ✓ | |
 | `just claude` | Lier la config Claude Code (CLAUDE.md, RTK.md, agents, skills, config rtk) et fusionner les réglages de base, désinstaller les plugins et marketplaces retirés de ceux-ci | ✓ | |
 | `just doctor-server` | Vérifier le shell | ✓ | ✓ |

@@ -107,7 +107,7 @@ The repo is public: it is cloned over HTTPS, with no key or account.
    just dev
    ```
 
-   `just dev` runs `system`, `build-deps` (C toolchain), `shell`, `mise` (all the tools), `git` (config + gitleaks and shellcheck hook), `gh-auth`, `notes` (git repo for the notes), `claude` (Claude Code config), then `doctor-dev`, which must print only `OK` / `INFO` lines.
+   `just dev` runs `system`, `build-deps` (C toolchain), `shell`, `mise` (all the tools), `git` (config + gitleaks and shellcheck hook), `gh-auth`, `claude` (Claude Code config), then `doctor-dev`, which must print only `OK` / `INFO` lines.
 
    No default git identity: set it in each repo (`git config user.name` / `user.email`). For a default identity on the machine, put it in `~/.gitconfig.local` (`[user]` section).
 
@@ -188,14 +188,13 @@ exec zsh
 
 | Command | Purpose | Dev | Server |
 |---|---|---|---|
-| `just dev` | Install / update a dev machine, and record the role `dev` in `~/.config/dotfiles/role`: `system`, `build-deps`, `shell`, `mise`, `git`, `gh-auth`, `notes`, `claude`, `doctor-dev` | ✓ | |
+| `just dev` | Install / update a dev machine, and record the role `dev` in `~/.config/dotfiles/role`: `system`, `build-deps`, `shell`, `mise`, `git`, `gh-auth`, `claude`, `doctor-dev` | ✓ | |
 | `just server` | Install / update a server, and record the role `server` in `~/.config/dotfiles/role`: `system`, `shell`, `doctor-server` | | ✓ |
 | `just system` | Update the system packages (apt or pacman) | ✓ | ✓ |
 | `just build-deps` | Install the system C toolchain, for the Rust linker and native Node modules (Debian: `build-essential`; Arch: `base-devel`) | ✓ | |
 | `just shell` | zsh, Starship and the shell's mise tools | ✓ | ✓ |
 | `just mise` | Install / update every tool in `mise/config.toml` | ✓ | |
 | `just git` | The repo's git config + gitleaks and shellcheck hook | ✓ | |
-| `just notes` | Turn `~/notes` into a git repo linked to the private GitHub repo `notes` (created on the first machine, cloned elsewhere) | ✓ | |
 | `just gh-auth` | GitHub sign-in through `gh`, used by git over HTTPS | ✓ | |
 | `just claude` | Link the Claude Code config (CLAUDE.md, RTK.md, agents, skills, rtk config) and merge the base settings, uninstall the plugins and marketplaces dropped from them | ✓ | |
 | `just doctor-server` | Check the shell | ✓ | ✓ |

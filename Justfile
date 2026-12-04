@@ -30,7 +30,7 @@ record-role role:
     printf '%s\n' "{{role}}" >"$config_directory/role"
 
 # Set up or update a dev machine
-dev: (record-role 'dev') system build-deps shell mise git gh-auth notes claude doctor-dev
+dev: (record-role 'dev') system build-deps shell mise git gh-auth claude doctor-dev
     #!/usr/bin/env bash
     echo "Dev setup done. Reload the shell with 'exec zsh'."
 
@@ -150,42 +150,6 @@ gh-auth:
         git config --global --add "credential.https://$host.helper" '!gh auth git-credential'
     done
     echo "git uses gh for GitHub over HTTPS."
-
-# Set up ~/notes as a git repo backed by the private GitHub repo notes
-notes:
-    #!/usr/bin/env bash
-    set -e
-    notes_directory="{{home}}/notes"
-    set_identity() {
-        git -C "$notes_directory" config user.name "notes"
-        git -C "$notes_directory" config user.email "notes@localhost"
-    }
-    create_remote() {
-        gh repo create notes --private --source "$notes_directory" --remote origin --push
-    }
-    if [ -d "$notes_directory/.git" ]; then
-        set_identity
-        git -C "$notes_directory" remote get-url origin >/dev/null 2>&1 || create_remote
-        echo "Notes repo already set up."
-        exit 0
-    fi
-    if gh repo view notes >/dev/null 2>&1; then
-        if [ -n "$(ls -A "$notes_directory" 2>/dev/null)" ]; then
-            echo "$notes_directory is not empty: move it away, then run 'just notes' again."
-            exit 1
-        fi
-        gh repo clone notes "$notes_directory"
-        set_identity
-        echo "Notes repo cloned."
-        exit 0
-    fi
-    mkdir -p "$notes_directory"
-    git -C "$notes_directory" init -q -b main
-    set_identity
-    git -C "$notes_directory" add -A
-    git -C "$notes_directory" commit -q --allow-empty -m "Initialize notes"
-    create_remote
-    echo "Notes repo created."
 
 # Link the Claude Code config (CLAUDE.md, RTK.md, agents, skills, rtk config) and merge the base settings, uninstall plugins dropped from them
 claude:
@@ -425,11 +389,6 @@ doctor-dev: doctor-server
         ok "build packages installed"
     else
         warn "build packages missing, run 'just build-deps'"
-    fi
-    if [ -d "{{home}}/notes/.git" ] && git -C "{{home}}/notes" remote get-url origin >/dev/null 2>&1; then
-        ok "~/notes is a git repo with a remote"
-    else
-        warn "~/notes is not a git repo with a remote, run 'just notes'"
     fi
     if [ -n "${NTFY_TOPIC:-}" ]; then
         ok "NTFY_TOPIC set, Claude Code notifications go to ntfy"
