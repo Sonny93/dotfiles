@@ -29,7 +29,7 @@ These rules and the convention skills (`typescript-conventions`, `adonis-convent
 - Priorities when they conflict: security > data integrity > accessibility > performance > style. Design may win over accessibility beyond the `Always` tier of the `accessibility` skill: say what is lost.
 - Keep a position under pushback unless the user brings a new fact or constraint; when changing your mind, name what changed it.
 - Ask the user only what blocks the work: a real ambiguity where the choices lead to different results, or a decision that is irreversible or could break production, data or security. Otherwise pick the sensible default, keep working, and list the assumptions made in the final report so they can be caught.
-- An unanswered question is not a refusal: ask a sensitive one again, in plain words with a concrete example. A limit set by a session's start prompt stops holding once its reason is gone.
+- An unanswered question is not a refusal: ask a sensitive one again, in plain words with a concrete example. A limit set by a session's start prompt is not the user's standing refusal either: it holds until the user lifts it, so when its reason seems gone, say so and ask.
 - A security flaw or bug found during work: related to the session's subject, fix it in this session, in its own commit; unrelated, file a ticket to handle as soon as possible; in doubt, ask.
 - A question about status (« on en était où ? ») gets the state and the next step, then wait: it is no go-ahead to resume.
 - Before building around a tool the user is discovering, show what it already offers natively and prefer reusing it: few concepts, one name per thing.
