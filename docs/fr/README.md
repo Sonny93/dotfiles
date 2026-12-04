@@ -42,7 +42,7 @@ zsh, git, mise et Starship, répartis par machine : machine de dev et serveur.
 | Identité git | Chaque repo (`.git/config`), ou `~/.gitconfig.local` en option | Jamais |
 | Accès GitHub | Jeton `gh` sur chaque machine de dev (machines locales comprises) | Jamais |
 | Config Claude Code (CLAUDE.md, RTK.md, agents, skills, réglages de base) | `claude/` | Oui |
-| Identifiants Claude Code, jetons MCP, mémoire, historique | `~/.claude/` et `~/.claude.json` sur chaque machine de dev | Jamais |
+| Identifiants Claude Code, jetons MCP, historique | `~/.claude/` et `~/.claude.json` sur chaque machine de dev | Jamais |
 | Rôle de la machine (`dev` ou `server`), écrit par `just dev` / `just server` et lu par `update` | `~/.config/dotfiles/role` | Jamais |
 | Journal d'exécution de `update` (mode silencieux) et son rapport, les 14 plus récents de chaque sont gardés | `~/.local/state/dotfiles/update/<horodatage>.log` et `<horodatage>.report` | Jamais |
 | Journal de la mise à jour pacman en root lancée par `update` (propriété de root) | `/var/log/dotfiles/pacman-<horodatage>.log` | Jamais |

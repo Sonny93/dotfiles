@@ -42,7 +42,7 @@ zsh, git, mise and Starship, split by machine: dev machine and server.
 | Git identity | Each repo (`.git/config`), or `~/.gitconfig.local` as an option | Never |
 | GitHub access | `gh` token on each dev machine (local machines included) | Never |
 | Claude Code config (CLAUDE.md, RTK.md, agents, skills, base settings) | `claude/` | Yes |
-| Claude Code credentials, MCP tokens, memory, history | `~/.claude/` and `~/.claude.json` on each dev machine | Never |
+| Claude Code credentials, MCP tokens, history | `~/.claude/` and `~/.claude.json` on each dev machine | Never |
 | Machine role (`dev` or `server`), written by `just dev` / `just server` and read by `update` | `~/.config/dotfiles/role` | Never |
 | Run log of `update` (quiet mode) and its report, the 14 newest of each are kept | `~/.local/state/dotfiles/update/<timestamp>.log` and `<timestamp>.report` | Never |
 | Log of the root pacman upgrade started by `update` (root-owned) | `/var/log/dotfiles/pacman-<timestamp>.log` | Never |
