@@ -77,7 +77,7 @@ Query rows through a view (`mode: "view"` on `notion-query-data-sources`, `archi
 
 1. Set the tickets in `To Do` or `Ideas` to `Needs Triage`, never `Ready`. Any other unknown status: ask where its tickets go.
 2. Query again: **never remove a `Status` option that still carries a ticket**, archived ones included.
-3. `ALTER COLUMN "Status" SET SELECT(...)` through `notion-update-data-source`, listing every option to keep: an omitted option is removed. Same rule when adding options to `Type`.
+3. `ALTER COLUMN "Status" SET SELECT(...)` through `notion-update-data-source`, listing every option to keep: an omitted option is removed. Same rule when adding options to `Type`. A renamed option is a new one, and every page holding the old name loses its value: record the values first, restore them after, trying one page before the rest.
 4. Add missing properties, then create or update the Kanban view.
 5. Check database page templates for a removed status.
 

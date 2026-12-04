@@ -27,6 +27,10 @@ staging to make sure nothing unintended (secrets, build artifacts,
 unrelated WIP) got included. If a file looks suspicious even with an
 innocuous name, check its contents before committing.
 
+While other agents work in the same tree, commit with a pathspec
+(`git commit -m "..." -- <paths>`): a plain commit also takes what they
+staged. Check the outcome with `git show --stat HEAD`.
+
 ## 3. Draft the message
 
 - Conventional Commits format: `type(scope): subject`.
@@ -34,10 +38,11 @@ innocuous name, check its contents before committing.
   with Claude Code" footer: no assistant attribution of any kind.
 - Subject line only. Add a body only if it's genuinely necessary to
   understand the commit's purpose: the diff already shows the what.
-- If the work spans several distinct concerns (e.g. API layer + UI +
-  wiring), split into one commit per logical concern rather than one
-  giant commit; but don't over-split a repetitive mechanical change
-  into one commit per file/item. Ask if the right granularity is unclear.
+- One commit per deliverable. A small ticket that touches backend,
+  frontend and tests is one commit; work made of independently meaningful
+  sub-features gets one commit each, in dependency order; a repetitive
+  mechanical change is not split per file or item. Ask if the right
+  granularity is unclear.
 
 ## 4. Commit
 
