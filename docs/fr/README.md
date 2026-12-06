@@ -28,6 +28,7 @@ zsh, git, mise et Starship, répartis par machine : machine de dev et serveur.
 - [Ajouter une connexion](#ajouter-une-connexion)
 - [Commandes](#commandes)
 - [La commande update](#la-commande-update)
+- [Outils maison](#outils-maison)
 - [Shell](#shell)
 - [Claude Code](#claude-code)
 - [Sécurité](#sécurité)
@@ -47,6 +48,8 @@ zsh, git, mise et Starship, répartis par machine : machine de dev et serveur.
 | Journal d'exécution de `update` (mode silencieux) et son rapport, les 14 plus récents de chaque sont gardés | `~/.local/state/dotfiles/update/<horodatage>.log` et `<horodatage>.report` | Jamais |
 | Journal de la mise à jour pacman en root lancée par `update` (propriété de root) | `/var/log/dotfiles/pacman-<horodatage>.log` | Jamais |
 | Topic ntfy des notifications Claude Code (`NTFY_TOPIC`) | `~/.zshenv` de chaque machine de dev | Jamais |
+| Outils maison à installer en plus de devslot (`tunneler` sur les machines avec écran), un nom par ligne, commentaires `#` permis | `~/.config/dotfiles/own-tools` | Jamais |
+| Dernier commit installé de chaque outil maison, écrit par `just own-tools` | `~/.local/state/dotfiles/own-tools/<outil>.commit` | Jamais |
 | Délégation optionnelle de `update` : un exécutable qu'un dépôt privé peut installer, il remplace la recette du rôle et doit la lancer lui-même | `~/.config/dotfiles/update-hook` | Jamais |
 
 Le repo est public : on le clone en HTTPS, sans clé ni compte.
@@ -107,7 +110,7 @@ Le repo est public : on le clone en HTTPS, sans clé ni compte.
    just dev
    ```
 
-   `just dev` enchaîne `system`, `build-deps` (chaîne de compilation C), `shell`, `mise` (tous les outils), `git` (config + hook gitleaks et shellcheck), `gh-auth`, `claude` (config Claude Code), puis `doctor-dev`, qui ne doit afficher que des lignes `OK` / `INFO`.
+   `just dev` enchaîne `system`, `build-deps` (chaîne de compilation C), `shell`, `mise` (tous les outils), `git` (config + hook gitleaks et shellcheck), `gh-auth`, `claude` (config Claude Code), `own-tools` (devslot depuis son clone), puis `doctor-dev`, qui ne doit afficher que des lignes `OK` / `INFO`.
 
    Pas d'identité git par défaut : on la définit dans chaque repo (`git config user.name` / `user.email`). Pour une identité par défaut sur la machine, la mettre dans `~/.gitconfig.local` (section `[user]`).
 
@@ -188,7 +191,7 @@ exec zsh
 
 | Commande | Rôle | Dev | Serveur |
 |---|---|---|---|
-| `just dev` | Installer / mettre à jour une machine de dev, et enregistrer le rôle `dev` dans `~/.config/dotfiles/role` : `system`, `build-deps`, `shell`, `mise`, `git`, `gh-auth`, `claude`, `doctor-dev` | ✓ | |
+| `just dev` | Installer / mettre à jour une machine de dev, et enregistrer le rôle `dev` dans `~/.config/dotfiles/role` : `system`, `build-deps`, `shell`, `mise`, `git`, `gh-auth`, `claude`, `own-tools`, `doctor-dev` | ✓ | |
 | `just server` | Installer / mettre à jour un serveur, et enregistrer le rôle `server` dans `~/.config/dotfiles/role` : `system`, `shell`, `doctor-server` | | ✓ |
 | `just system` | Mettre à jour les paquets système (apt ou pacman) | ✓ | ✓ |
 | `just build-deps` | Installer la chaîne de compilation C du système, pour l'éditeur de liens de Rust et les modules Node natifs (Debian : `build-essential` ; Arch : `base-devel`) | ✓ | |
@@ -197,8 +200,9 @@ exec zsh
 | `just git` | Config git du repo + hook gitleaks et shellcheck | ✓ | |
 | `just gh-auth` | Connexion GitHub via `gh`, utilisée par git en HTTPS | ✓ | |
 | `just claude` | Lier la config Claude Code (CLAUDE.md, RTK.md, agents, skills, config rtk) et fusionner les réglages de base, désinstaller les plugins et marketplaces retirés de ceux-ci | ✓ | |
+| `just own-tools` | Cloner devslot (et les outils listés dans `~/.config/dotfiles/own-tools`) dans `~/dev/<outil>`, tirer `main` et lancer le `scripts/install.sh` du clone quand son commit a changé ; voir [Outils maison](#outils-maison) | ✓ | |
 | `just doctor-server` | Vérifier le shell | ✓ | ✓ |
-| `just doctor-dev` | Vérifier toute la machine de dev (lance aussi `doctor-server`), y compris delta, dont git a besoin comme pager ; signale en `INFO` un `NTFY_TOPIC` absent ; signale en `WARN`, avec la commande à lancer à la main et sans rien supprimer, les worktrees de `~/dev` et `~/dotfiles` qui traînent (déjà livrés, base non poussée, travail non livré, tous sans session Claude vivante) et les branches distantes déjà fusionnées dans la branche par défaut (refs locales, sans `git fetch`) | ✓ | |
+| `just doctor-dev` | Vérifier toute la machine de dev (lance aussi `doctor-server`), y compris delta, dont git a besoin comme pager ; signale en `WARN` un outil maison qui a dérivé de son clone, un `ds` qui ne vient pas du clone ou un second `ds` sur le `PATH` (avec la commande de retrait) ; signale en `INFO` un `NTFY_TOPIC` absent ; signale en `WARN`, avec la commande à lancer à la main et sans rien supprimer, les worktrees de `~/dev` et `~/dotfiles` qui traînent (déjà livrés, base non poussée, travail non livré, tous sans session Claude vivante) et les branches distantes déjà fusionnées dans la branche par défaut (refs locales, sans `git fetch`) | ✓ | |
 | `just test` | Lancer les tests de la barre d'état Claude (`claude/*.test.sh`), les tests des hooks Claude (`claude/hooks/*.test.sh`) et les tests des scripts partagés (`scripts/*.test.sh`) | ✓ | |
 | `just uninstall-omz` | Supprimer une ancienne install Oh My Zsh / Powerlevel10k | | |
 
@@ -226,7 +230,7 @@ Sécurité :
 
 - Un maintien de sudo rafraîchit les droits toutes les 60 secondes pendant l'exécution, et `sudo -k` tourne à la sortie. Tant que le fichier désigné par `UPDATE_SUDO_PAUSE_FILE` (exporté, unique par exécution, sous `$XDG_RUNTIME_DIR`) existe, le maintien ne rafraîchit plus : un appelant comme le hook le crée avant les compilations AUR (`paru`) et le supprime après, pour que les scripts de compilation n'obtiennent jamais un ticket renouvelé. `update` le supprime aussi à la sortie.
 - Ctrl+C, SIGTERM ou un terminal fermé tuent le groupe de processus de l'étape silencieuse en cours ; l'étape est signalée `✗` et `update` s'arrête avec un code non nul.
-- Les étapes silencieuses tournent avec stdin fermé, `GIT_TERMINAL_PROMPT=0`, `LC_ALL=C`, dans une nouvelle session sans terminal de contrôle (`setsid`) et sous `timeout` (600 secondes par défaut, 1800 pour `mise` ; `UPDATE_STEP_TIMEOUT` remplace les deux, et un délai dépassé tue tout le groupe de processus). Sans terminal, sudo ne peut pas utiliser le ticket lié au terminal que le maintien garde valide (`timestamp_type`, voir `man sudoers` : sans terminal l'enregistrement dépend du PID parent, donc un script d'installation tiers qui appelle `sudo -n` échoue). Une ligne `… <étape>` s'affiche en direct sur un terminal et est remplacée par la ligne de résultat.
+- Les étapes silencieuses tournent avec stdin fermé, `GIT_TERMINAL_PROMPT=0`, `LC_ALL=C`, dans une nouvelle session sans terminal de contrôle (`setsid`) et sous `timeout` (600 secondes par défaut, 1800 pour `mise` et `own-tools` ; `UPDATE_STEP_TIMEOUT` remplace les deux, et un délai dépassé tue tout le groupe de processus). Sans terminal, sudo ne peut pas utiliser le ticket lié au terminal que le maintien garde valide (`timestamp_type`, voir `man sudoers` : sans terminal l'enregistrement dépend du PID parent, donc un script d'installation tiers qui appelle `sudo -n` échoue). Une ligne `… <étape>` s'affiche en direct sur un terminal et est remplacée par la ligne de résultat.
 - Les étapes qui appellent sudo (`build-deps`, la suppression des orphelins) gardent le terminal. Sans ticket sudo en cache, `dev-update.sh` le demande une fois (`sudo -v`, 120 secondes) avant la première, et saute les étapes root avec un `WARN` qui nomme la recette si cela échoue.
 - Les étapes qui peuvent poser une question restent attachées au terminal : `system` (la confirmation de la mise à jour) et le hook. `gh-auth` est sautée avec un `WARN` quand `gh` n'est pas connecté (lancer `just gh-auth`).
 - Les appels réseau hors étapes ont leur propre délai : `git fetch` 30 secondes (et abandon sous 1000 octets/s pendant 20 secondes), `checkupdates` et `paru -Pw` 60 secondes, `gh auth status` 30 secondes.
@@ -246,6 +250,16 @@ Sur Arch, `just system` sous un `update` silencieux fait ceci (`scripts/arch-upg
 7. Liste les paquets orphelins sur une ligne, demande une fois (`Supprimer les orphelins ? [O/n]`) et les supprime, sortie dans le journal d'exécution.
 
 Le mode verbeux et Debian gardent le comportement précédent (`apt` ou `pacman` avec leurs propres invites, au premier plan). Parité apt/pacman : chaque appel apt garde son jumeau pacman ; l'aperçu, l'unité ininterruptible et le journal root n'existent que sur Arch, donc la mise à jour d'un serveur Debian n'est pas protégée contre un terminal fermé.
+
+## Outils maison
+
+devslot (`ds`) et tunneler sont les outils de l'utilisateur, qui veut toujours leur dernière version : ils s'installent donc depuis un clone de leur dépôt public, pas depuis une release. Un seul mécanisme pour toutes les machines de dev, `scripts/own-tools.sh` (lancé par `just own-tools`, une étape de `just dev` donc de `update`) : il sait cloner, tirer et lancer un installeur, la recette de build restant dans le dépôt de l'outil, dans `scripts/install.sh`.
+
+- **Quels outils** : devslot sur toute machine de dev. Tout autre outil seulement si son nom est une ligne de `~/.config/dotfiles/own-tools` (tunneler sur les machines avec écran, jamais sur un serveur ni sur la machine de dev distante). Un clone ne suffit pas : une machine peut avoir un clone pour développer un outil sans l'installer. Un serveur ne lance jamais la recette.
+- **Clones** : `~/dev/<outil>`, clonés en HTTPS anonyme depuis `github.com/Sonny93/<outil>` s'ils manquent, toujours sur `main` (pas de tag, même règle partout). Le clone sert aussi au développement : un clone qui n'est pas sur `main`, qui a des modifications suivies non commitées, qui n'a pas d'upstream ou qui a divergé n'est jamais touché. L'outil est sauté avec un `WARN` et le binaire installé reste. Hors ligne, le `HEAD` local est utilisé. Le pull est en fast-forward uniquement.
+- **Build** : seulement quand le `HEAD` du clone diffère du commit enregistré dans `~/.local/state/dotfiles/own-tools/<outil>.commit`, ou quand le binaire manque. Un build raté ne remplace jamais un binaire qui marche (`ds` garde les hooks de toutes les sessions Claude Code) : l'échec est un `WARN`, le commit enregistré ne change pas et le passage suivant réessaie. Un outil dont le clone n'a pas encore de `scripts/install.sh` (tunneler aujourd'hui) reçoit un `WARN` et rien n'est installé.
+- **Ne désinstalle jamais** : la recette ne retire rien d'elle-même. Pour migrer une machine qui a le `ds` d'une release, `just doctor-dev` signale tout autre `ds` du `PATH` avec la commande à lancer (`sudo apt remove devslot`, `sudo pacman -R devslot` ou `rm ~/.local/bin/ds`). Il signale aussi une dérive entre le clone, le commit enregistré, la source de l'installation cargo (`~/.cargo/.crates2.json`) et le marketplace du plugin devslot (`claude plugin marketplace list`).
+- `scripts/own-tools.sh --check` n'affiche que ces contrôles, sans rien changer.
 
 ## Shell
 

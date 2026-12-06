@@ -30,7 +30,7 @@ record-role role:
     printf '%s\n' "{{role}}" >"$config_directory/role"
 
 # Set up or update a dev machine
-dev: (record-role 'dev') system build-deps shell mise git gh-auth claude doctor-dev
+dev: (record-role 'dev') system build-deps shell mise git gh-auth claude own-tools doctor-dev
     #!/usr/bin/env bash
     echo "Dev setup done. Reload the shell with 'exec zsh'."
 
@@ -260,6 +260,13 @@ claude:
     merge_settings
     echo "Claude Code config linked."
 
+# Install devslot (and the tools listed in ~/.config/dotfiles/own-tools) from clones of their repositories in ~/dev
+own-tools:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    eval "$(mise env -s bash)"
+    {{dotfiles}}/scripts/own-tools.sh
+
 # Check the shell setup (servers and dev machines)
 doctor-server:
     #!/usr/bin/env bash
@@ -431,6 +438,7 @@ doctor-dev: doctor-server
         warn "mise tools missing, run 'just mise':"
         echo "$missing_tools"
     fi
+    {{dotfiles}}/scripts/own-tools.sh --check
     {{dotfiles}}/scripts/worktree-report.sh
 
 # Remove a leftover Oh My Zsh / Powerlevel10k install

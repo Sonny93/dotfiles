@@ -28,6 +28,7 @@ zsh, git, mise and Starship, split by machine: dev machine and server.
 - [Add a connection](#add-a-connection)
 - [Commands](#commands)
 - [The update command](#the-update-command)
+- [Own tools](#own-tools)
 - [Shell](#shell)
 - [Claude Code](#claude-code)
 - [Security](#security)
@@ -47,6 +48,8 @@ zsh, git, mise and Starship, split by machine: dev machine and server.
 | Run log of `update` (quiet mode) and its report, the 14 newest of each are kept | `~/.local/state/dotfiles/update/<timestamp>.log` and `<timestamp>.report` | Never |
 | Log of the root pacman upgrade started by `update` (root-owned) | `/var/log/dotfiles/pacman-<timestamp>.log` | Never |
 | ntfy topic of the Claude Code notifications (`NTFY_TOPIC`) | `~/.zshenv` on each dev machine | Never |
+| Own tools to install besides devslot (`tunneler` on machines with a screen), one name per line, `#` comments allowed | `~/.config/dotfiles/own-tools` | Never |
+| Commit last installed for each own tool, written by `just own-tools` | `~/.local/state/dotfiles/own-tools/<tool>.commit` | Never |
 | Optional `update` hand-off: an executable that a private repo can install, it replaces the role recipe and must run it itself | `~/.config/dotfiles/update-hook` | Never |
 
 The repo is public: it is cloned over HTTPS, with no key or account.
@@ -107,7 +110,7 @@ The repo is public: it is cloned over HTTPS, with no key or account.
    just dev
    ```
 
-   `just dev` runs `system`, `build-deps` (C toolchain), `shell`, `mise` (all the tools), `git` (config + gitleaks and shellcheck hook), `gh-auth`, `claude` (Claude Code config), then `doctor-dev`, which must print only `OK` / `INFO` lines.
+   `just dev` runs `system`, `build-deps` (C toolchain), `shell`, `mise` (all the tools), `git` (config + gitleaks and shellcheck hook), `gh-auth`, `claude` (Claude Code config), `own-tools` (devslot from its clone), then `doctor-dev`, which must print only `OK` / `INFO` lines.
 
    No default git identity: set it in each repo (`git config user.name` / `user.email`). For a default identity on the machine, put it in `~/.gitconfig.local` (`[user]` section).
 
@@ -188,7 +191,7 @@ exec zsh
 
 | Command | Purpose | Dev | Server |
 |---|---|---|---|
-| `just dev` | Install / update a dev machine, and record the role `dev` in `~/.config/dotfiles/role`: `system`, `build-deps`, `shell`, `mise`, `git`, `gh-auth`, `claude`, `doctor-dev` | ✓ | |
+| `just dev` | Install / update a dev machine, and record the role `dev` in `~/.config/dotfiles/role`: `system`, `build-deps`, `shell`, `mise`, `git`, `gh-auth`, `claude`, `own-tools`, `doctor-dev` | ✓ | |
 | `just server` | Install / update a server, and record the role `server` in `~/.config/dotfiles/role`: `system`, `shell`, `doctor-server` | | ✓ |
 | `just system` | Update the system packages (apt or pacman) | ✓ | ✓ |
 | `just build-deps` | Install the system C toolchain, for the Rust linker and native Node modules (Debian: `build-essential`; Arch: `base-devel`) | ✓ | |
@@ -197,8 +200,9 @@ exec zsh
 | `just git` | The repo's git config + gitleaks and shellcheck hook | ✓ | |
 | `just gh-auth` | GitHub sign-in through `gh`, used by git over HTTPS | ✓ | |
 | `just claude` | Link the Claude Code config (CLAUDE.md, RTK.md, agents, skills, rtk config) and merge the base settings, uninstall the plugins and marketplaces dropped from them | ✓ | |
+| `just own-tools` | Clone devslot (and the tools listed in `~/.config/dotfiles/own-tools`) into `~/dev/<tool>`, pull `main` and run the clone's `scripts/install.sh` when its commit changed; see [Own tools](#own-tools) | ✓ | |
 | `just doctor-server` | Check the shell | ✓ | ✓ |
-| `just doctor-dev` | Check the whole dev machine (also runs `doctor-server`), including delta, which git needs as its pager; reports an unset `NTFY_TOPIC` as `INFO`; reports as `WARN`, with the command to run by hand and never removing anything, the worktrees of `~/dev` and `~/dotfiles` that linger (already delivered, base not pushed, unshipped work, all without a live Claude session) and the remote branches already merged into the default branch (local refs only, no `git fetch`) | ✓ | |
+| `just doctor-dev` | Check the whole dev machine (also runs `doctor-server`), including delta, which git needs as its pager; reports as `WARN` an own tool that drifted from its clone, a `ds` that does not come from the clone or a second `ds` on the `PATH` (with the removal command); reports an unset `NTFY_TOPIC` as `INFO`; reports as `WARN`, with the command to run by hand and never removing anything, the worktrees of `~/dev` and `~/dotfiles` that linger (already delivered, base not pushed, unshipped work, all without a live Claude session) and the remote branches already merged into the default branch (local refs only, no `git fetch`) | ✓ | |
 | `just test` | Run the Claude status line tests (`claude/*.test.sh`), the Claude hook tests (`claude/hooks/*.test.sh`) and the shared script tests (`scripts/*.test.sh`) | ✓ | |
 | `just uninstall-omz` | Remove an old Oh My Zsh / Powerlevel10k install | | |
 
@@ -226,7 +230,7 @@ Safety:
 
 - A sudo keep-alive refreshes the credentials every 60 seconds during the run, and `sudo -k` runs on exit. While the file named by `UPDATE_SUDO_PAUSE_FILE` (exported, unique per run, under `$XDG_RUNTIME_DIR`) exists, the keep-alive stops refreshing: a caller such as the update hook creates it before AUR builds (`paru`) and removes it afterwards, so build scripts never get a renewed ticket. `update` also removes it on exit.
 - Ctrl+C, SIGTERM or a closed terminal kills the process group of the running quiet step; the step is reported `✗` and `update` stops with a non-zero status.
-- Quiet steps run with stdin closed, `GIT_TERMINAL_PROMPT=0`, `LC_ALL=C`, in a new session without a controlling terminal (`setsid`) and under `timeout` (600 seconds by default, 1800 for `mise`; `UPDATE_STEP_TIMEOUT` overrides both, and a timeout kills the whole process group). Without a terminal, sudo cannot use the terminal-bound ticket kept alive by the keep-alive (`timestamp_type`, see `man sudoers`: with no terminal the record is keyed by parent process id, so a third-party install script calling `sudo -n` fails). A live `… <step>` line is shown on a terminal and replaced by the result line.
+- Quiet steps run with stdin closed, `GIT_TERMINAL_PROMPT=0`, `LC_ALL=C`, in a new session without a controlling terminal (`setsid`) and under `timeout` (600 seconds by default, 1800 for `mise` and `own-tools`; `UPDATE_STEP_TIMEOUT` overrides both, and a timeout kills the whole process group). Without a terminal, sudo cannot use the terminal-bound ticket kept alive by the keep-alive (`timestamp_type`, see `man sudoers`: with no terminal the record is keyed by parent process id, so a third-party install script calling `sudo -n` fails). A live `… <step>` line is shown on a terminal and replaced by the result line.
 - Steps that call sudo (`build-deps`, the orphan removal) keep the terminal. When no sudo ticket is cached, `dev-update.sh` asks once (`sudo -v`, 120 seconds) before the first one and skips the root steps with a `WARN` naming the recipe if that fails.
 - Steps that may ask something run attached to the terminal: `system` (the upgrade confirmation) and the update hook. `gh-auth` is skipped with a `WARN` when `gh` is not logged in (run `just gh-auth`).
 - Network calls outside steps have their own timeouts: `git fetch` 30 seconds (and aborts below 1000 bytes/s for 20 seconds), `checkupdates` and `paru -Pw` 60 seconds, `gh auth status` 30 seconds.
@@ -246,6 +250,16 @@ On Arch, `just system` under a quiet `update` does this (`scripts/arch-upgrade.s
 7. Lists the orphan packages on one line, asks once (`Supprimer les orphelins ? [O/n]`) and removes them, output in the run log.
 
 Verbose mode and Debian keep the previous behavior (`apt` or `pacman` with their own prompts, in the foreground). Parity with the apt/pacman rule: every apt call still has its pacman twin; the preview, the uninterruptible unit and the root log exist on Arch only, so a Debian server upgrade is not protected against a closed terminal.
+
+## Own tools
+
+devslot (`ds`) and tunneler are the user's own tools, and the user wants their latest version, so they are installed from a clone of their public repository instead of a release. One mechanism for every dev machine, `scripts/own-tools.sh` (run by `just own-tools`, a step of `just dev` and therefore of `update`): it knows how to clone, pull and run an installer, while the build recipe stays in the tool's repository, in `scripts/install.sh`.
+
+- **Which tools**: devslot on every dev machine. Any other tool only when its name is a line of `~/.config/dotfiles/own-tools` (tunneler on machines with a screen, never on a server or on the remote dev machine). A clone alone is not enough: a machine can have a clone to develop a tool without installing it. A server never runs the recipe.
+- **Clones**: `~/dev/<tool>`, cloned over anonymous HTTPS from `github.com/Sonny93/<tool>` when missing, always on `main` (no tag, same rule on every machine). The clone also serves for development: a clone that is not on `main`, has tracked uncommitted changes, has no upstream or has diverged is never touched. The tool is skipped with a `WARN` and the installed binary stays. Offline, the local `HEAD` is used. The pull is fast-forward only.
+- **Build**: only when the clone's `HEAD` differs from the commit recorded in `~/.local/state/dotfiles/own-tools/<tool>.commit`, or when the binary is missing. A failed build never replaces a working binary (`ds` guards the hooks of every Claude Code session): the failure is a `WARN`, the recorded commit does not change and the next run retries. A tool whose clone has no `scripts/install.sh` yet (tunneler today) gets a `WARN` and nothing is installed.
+- **Never uninstalls**: the recipe removes nothing by itself. To migrate a machine that has a release `ds`, `just doctor-dev` reports every other `ds` on the `PATH` with the command to run (`sudo apt remove devslot`, `sudo pacman -R devslot` or `rm ~/.local/bin/ds`). It also reports a drift between the clone, the recorded commit, the cargo install source (`~/.cargo/.crates2.json`) and the devslot plugin marketplace (`claude plugin marketplace list`).
+- `scripts/own-tools.sh --check` prints those checks alone, changing nothing.
 
 ## Shell
 

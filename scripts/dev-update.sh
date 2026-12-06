@@ -9,7 +9,7 @@
 #   with a WARN when gh is not logged in (its login is interactive); every other step runs with stdin closed
 #   root recipes (`build-deps`) keep the terminal so sudo can use its cached ticket; when no ticket is cached one visible
 #   `sudo -v` asks for it first, and the root recipes are skipped with a WARN when it fails
-#   `mise` gets a 1800 second timeout, other steps the default; `doctor-*` recipes are skipped (update.sh runs the doctor once)
+#   `mise` and `own-tools` (a Rust release build can exceed 600 seconds) get a 1800 second timeout, other steps the default; `doctor-*` recipes are skipped (update.sh runs the doctor once)
 set -euo pipefail
 
 SCRIPT_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
@@ -19,7 +19,7 @@ readonly DOTFILES_DIRECTORY="${DOTFILES_DIRECTORY:-${SCRIPT_DIRECTORY%/*}}"
 readonly JUSTFILE_PATH="$DOTFILES_DIRECTORY/Justfile"
 readonly VISIBLE_RECIPES=" system "
 readonly ROOT_RECIPES=" build-deps "
-readonly LONG_RECIPES=" mise "
+readonly LONG_RECIPES=" mise own-tools "
 readonly AUTH_RECIPE="gh-auth"
 readonly LONG_STEP_TIMEOUT_SECONDS=1800
 readonly SUDO_LOGIN_TIMEOUT_SECONDS=120
