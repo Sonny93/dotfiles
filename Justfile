@@ -431,6 +431,7 @@ doctor-dev: doctor-server
         warn "mise tools missing, run 'just mise':"
         echo "$missing_tools"
     fi
+    {{dotfiles}}/scripts/worktree-report.sh
 
 # Remove a leftover Oh My Zsh / Powerlevel10k install
 uninstall-omz:

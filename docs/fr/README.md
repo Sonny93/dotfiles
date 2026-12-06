@@ -198,7 +198,7 @@ exec zsh
 | `just gh-auth` | Connexion GitHub via `gh`, utilisée par git en HTTPS | ✓ | |
 | `just claude` | Lier la config Claude Code (CLAUDE.md, RTK.md, agents, skills, config rtk) et fusionner les réglages de base, désinstaller les plugins et marketplaces retirés de ceux-ci | ✓ | |
 | `just doctor-server` | Vérifier le shell | ✓ | ✓ |
-| `just doctor-dev` | Vérifier toute la machine de dev (lance aussi `doctor-server`), y compris delta, dont git a besoin comme pager ; signale en `INFO` un `NTFY_TOPIC` absent | ✓ | |
+| `just doctor-dev` | Vérifier toute la machine de dev (lance aussi `doctor-server`), y compris delta, dont git a besoin comme pager ; signale en `INFO` un `NTFY_TOPIC` absent ; signale en `WARN`, avec la commande à lancer à la main et sans rien supprimer, les worktrees de `~/dev` et `~/dotfiles` qui traînent (déjà livrés, base non poussée, travail non livré, tous sans session Claude vivante) et les branches distantes déjà fusionnées dans la branche par défaut (refs locales, sans `git fetch`) | ✓ | |
 | `just test` | Lancer les tests de la barre d'état Claude (`claude/*.test.sh`), les tests des hooks Claude (`claude/hooks/*.test.sh`) et les tests des scripts partagés (`scripts/*.test.sh`) | ✓ | |
 | `just uninstall-omz` | Supprimer une ancienne install Oh My Zsh / Powerlevel10k | | |
 

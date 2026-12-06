@@ -34,4 +34,6 @@ When the tip of the branch holds `wip:` commits, run `git reset <commit before t
 
 ## 6. Carry on
 
-Summarize the state and the next step in a few lines, then continue the work.
+When the latest "Point d'étape" comes from an interrupted delivery (a `land:` line, land refused or base not pushed): summarize the cause, check that it is fixed, then run `livraison` from its step 6 (what main will carry, land, close) without redoing the review. Steps 2 to 4 stay: the `pre-push` hook that land runs needs the worktree and its environment.
+
+Otherwise, summarize the state and the next step in a few lines, then continue the work.
