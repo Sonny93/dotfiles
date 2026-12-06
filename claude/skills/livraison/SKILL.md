@@ -2,8 +2,8 @@
 name: livraison
 description: >
   Deliver finished work: clean commit with no wip commit left, branch push,
-  VS Code link for review, then, once reviewed, `ds worktree land` and
-  `git push origin main`. Use when the user says "/livraison", "livre",
+  VS Code link for review, then, once reviewed, lands on the base branch,
+  pushes it and removes the worktree and its branches. Use when the user says "/livraison", "livre",
   "livraison", "ship", "ship ça", "on livre", or approves delivering
   finished work. Never for unfinished work: that is `handoff`.
 ---
@@ -34,19 +34,29 @@ Stop here until the user approves. Go straight on only when they already reviewe
 
 ## 6. Check what main will carry
 
-Run `git fetch origin`.
+Run `git fetch origin`. Without a remote, skip this step.
 
-- `origin/main` is not an ancestor of `HEAD`: when local `main` is an ancestor of `origin/main`, `git rebase origin/main`, rerun the checks and push the branch again; when they have diverged, stop and ask.
+- `origin/main` is not an ancestor of `HEAD`: when local `main` is an ancestor of `origin/main`, `git rebase origin/main`, rerun the checks (land pushes the base, the branch is not pushed again); when they have diverged, stop and ask.
 - `git log origin/main..main` lists commits: they are not part of this work and would be pushed with it. Name them and get the user's agreement.
 
-## 7. Land and push main
+## 7. Land and push
 
-Run `ds worktree land` from the worktree. It only fast-forwards: when the base moved, `git rebase <base>`, rerun the checks and run it again. A conflict resolution goes back to step 5. Any other refusal: explain it and ask.
+**devslot repository** (a `devslot.toml`, or a devslot block in `.env`): run `ds worktree land` from the worktree with an explicit Bash timeout of 180000 ms. It fast-forwards the base, pushes it (never forced) and deletes the remote branch when merged. Read the exit code and the line that starts with `land: ` (stdout and stderr can mix: the last line is not the contract). A missing or unreadable `land:` line means keep the worktree.
 
-Then `git push origin main` (the base branch, when the worktree was based on another one). Rejected: report it, never force.
+- Exit 0: delivered, unless `base=disabled` (`[land] push = false`): the base is only local, so push the branch yourself (`git push -u origin <branch>`), delete nothing and report "branch pushed, PR to open".
+- Exit 1 (refusal, nothing changed): when the base moved, `git rebase <base>`, rerun the checks and run land again (the branch need not be pushed again; land deletes a reviewed remote branch once merged). A conflict resolution goes back to step 5. Any other refusal: explain it, keep the worktree, report.
+- Exit 2: the tool failed before the fast-forward. Leave the worktree in place and report the error.
+- Exit 3 (`base=not-pushed(<reason>)`): report the reason with the `land:` line, never force, keep the worktree. For `ambiguous-remote`, give `git config remote.pushDefault <name>`.
 
-Work done directly on `main`, outside a linked worktree: skip step 3 and `ds worktree land`, keep the review (step 5) before pushing.
+**Repository without devslot**: `git push origin <branch>:<base>` (the server refuses any non fast-forward, never force), then `git -C <main checkout> merge --ff-only origin/<base>` only when that checkout is clean and on the base, otherwise say so. Without a remote, fast-forward the base locally from the main checkout the same way.
+
+**Work done directly on `main`, outside a linked worktree**: skip step 3 and land, keep the review (step 5), then `git push origin main`. Nothing to remove.
 
 ## 8. Close
 
-Record in the ticket what was delivered and set it to `Done`. Report the commits, and what the push of `main` triggers (deployment, machines that pull it) when the project says. Keep the worktree unless the user asks to remove it.
+No question about the worktree: the "ok, deliver" of step 5 is the only go-ahead.
+
+1. Ticket: record what was delivered. `Done` only when the remote base carries the work; otherwise leave it `In Progress` with what is missing (PR to open or merge, push refused). Do this before removing anything: a refused removal does not undo the delivery.
+2. Remove, only when the base carries the work. devslot: `land:` line read, exit 0 and `base` is `pushed` or `no-remote`. Without devslot, all of: `git status --porcelain` empty, `git log origin/<base>..HEAD` empty (`<base>..HEAD` without a remote), no other line of `git worktree list` on the branch. Then, without devslot and when the branch exists on the remote, `git push origin --delete <branch>`. Finally `ExitWorktree` with action `remove` and `discard_changes: true` from the first call ("Could not verify worktree state" is normal for a devslot worktree, whose `WorktreeRemove` hook stays the real check). Never remove a worktree or a branch another agent or session uses.
+3. Verify from the main checkout, do not assume: `git worktree list`, `git branch --list <branch>`, `git ls-remote --heads origin <branch>`. When something is kept on a devslot repository, `ds ls` gives the reason.
+4. Report, readable on its own: the delivered commits, "N commits of main outside this branch were pushed too" when land reports N > 0, what the push of the base triggers (deployment, machines that pull it) when the project says, then either "worktree and branches removed, you can close the conversation" or what remains and why (the `land:` line, the `ds ls` reason, push refused, PR to open).

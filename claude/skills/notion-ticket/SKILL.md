@@ -122,7 +122,10 @@ leave the ticket `In Progress`.
 
 ### 7. Move the ticket to Done
 
-Once the work is delivered, set `Status` to `Done` via `notion-update-page`.
+Follow `livraison` step 8: `Done` only once the remote base carries the work
+(not with `[land] push = false` or a refused push: then it stays `In Progress`
+with what is missing), and the session ends with that delivery report, with no
+question about the worktree. Set `Status` via `notion-update-page`.
 Do the same for every ticket created or flagged In Progress during this
 session (e.g. sub-tickets filed for findings) whose work is delivered; leave
 any whose work is still open at `In Progress` and say so in the report. The
