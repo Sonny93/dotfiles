@@ -19,6 +19,9 @@ readonly SEVEN_DAY_SECONDS=604800
 readonly SECONDS_PER_MINUTE=60
 readonly SECONDS_PER_DAY=86400
 
+readonly ORIGINAL_PATH="$PATH"
+readonly EXAMPLE_TUNNELER_URL="tunneler://devslot/example-host/demo-instance"
+
 passed_count=0
 failed_count=0
 
@@ -26,8 +29,10 @@ new_sandbox() {
     SANDBOX=$(mktemp -d)
     export HOME="$SANDBOX/home"
     export XDG_STATE_HOME="$SANDBOX/state"
-    unset COLUMNS
-    mkdir -p "$HOME"
+    unset COLUMNS XDG_RUNTIME_DIR
+    mkdir -p "$HOME" "$SANDBOX/bin"
+    PATH="$SANDBOX/bin:$ORIGINAL_PATH"
+    install_fake_ds '{"version":1,"registered":false}'
     cd "$SANDBOX" || exit 1
     LOG_FILE="$XDG_STATE_HOME/claude/quota-usage.tsv"
 }
@@ -92,6 +97,63 @@ assert_line_count() {
     local actual
     actual=$(wc -l <"$LOG_FILE")
     [[ "$actual" -eq "$1" ]] || echo "expected $1 log lines, got $actual"
+}
+
+install_fake_ds() {
+    cat >"$SANDBOX/bin/ds" <<EOF
+#!/usr/bin/env bash
+printf x >>"$SANDBOX/ds-calls"
+cat <<'JSON'
+$1
+JSON
+EOF
+    chmod +x "$SANDBOX/bin/ds"
+}
+
+ds_call_count() {
+    local calls=""
+    [[ -e "$SANDBOX/ds-calls" ]] && calls=$(<"$SANDBOX/ds-calls")
+    echo "${#calls}"
+}
+
+path_without_ds() {
+    local directory directories kept=()
+    IFS=: read -ra directories <<<"$PATH"
+    for directory in "${directories[@]}"; do
+        [[ -x "$directory/ds" ]] || kept+=("$directory")
+    done
+    (IFS=:; echo "${kept[*]}")
+}
+
+free_port() {
+    python3 -I -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])'
+}
+
+start_listener() {
+    LISTENER_PORT=$(free_port)
+    python3 -I -c '
+import socket, sys, time
+s = socket.socket()
+s.bind(("127.0.0.1", int(sys.argv[1])))
+s.listen()
+time.sleep(30)' "$LISTENER_PORT" >/dev/null 2>&1 &
+    LISTENER_PID=$!
+    until (: </dev/tcp/127.0.0.1/"$LISTENER_PORT") 2>/dev/null; do sleep 0.05; done
+}
+
+stop_listener() {
+    kill "$LISTENER_PID" 2>/dev/null
+}
+
+devslot_ds_json() {
+    local port="$1" tunneler_url="${2:-}"
+    jq -nc --arg port "$port" --arg tunneler_url "$tunneler_url" '
+        {version: 1, registered: true, name: "demo-instance", app_url: ("http://localhost:" + $port)}
+        + (if $tunneler_url == "" then {} else {tunneler: {url: $tunneler_url}} end)'
+}
+
+render_in_sandbox() {
+    render "$(jq -nc --arg directory "$SANDBOX" '{workspace: {current_dir: $directory}}')"
 }
 
 should_color_red_with_a_plus_gap_when_usage_is_far_ahead_of_the_five_hour_window() {
@@ -367,6 +429,66 @@ should_still_log_the_drop_on_a_later_render_when_the_log_was_unwritable_during_t
     output=$(render_as_session session-a "$drop_json")
     assert_contains "$output" "6%"
     assert_last_log_fields "10"$'\t'"$five_resets_at"$'\t'"6"$'\t'"$seven_resets_at"
+}
+
+should_show_the_tunneler_url_when_the_dev_server_answers() {
+    local output
+    start_listener
+    install_fake_ds "$(devslot_ds_json "$LISTENER_PORT" "$EXAMPLE_TUNNELER_URL")"
+    output=$(render_in_sandbox)
+    stop_listener
+    assert_contains "$output" "${BOLD_GREEN}●"
+    assert_contains "$output" ":$LISTENER_PORT"$'\033[0m'" $EXAMPLE_TUNNELER_URL"
+}
+
+should_show_stopped_without_a_link_when_the_dev_server_does_not_answer() {
+    local output
+    install_fake_ds "$(devslot_ds_json "$(free_port)" "$EXAMPLE_TUNNELER_URL")"
+    output=$(render_in_sandbox)
+    assert_contains "$output" "○ arrêté (ds up)"
+    assert_not_contains "$output" "tunneler://"
+}
+
+should_show_nothing_when_the_checkout_is_not_registered() {
+    local output
+    output=$(render_in_sandbox)
+    assert_not_contains "$output" "●"
+    assert_not_contains "$output" "○"
+}
+
+should_show_nothing_when_ds_is_missing() {
+    local output
+    PATH=$(path_without_ds)
+    output=$(render_in_sandbox)
+    assert_not_contains "$output" "●"
+    assert_not_contains "$output" "○"
+}
+
+should_show_nothing_when_the_checkout_has_no_app_url() {
+    local output
+    install_fake_ds '{"version":1,"registered":true,"name":"demo-instance"}'
+    output=$(render_in_sandbox)
+    assert_not_contains "$output" "●"
+    assert_not_contains "$output" "○"
+}
+
+should_show_the_instance_without_a_link_when_ds_gives_no_tunneler_url() {
+    local output
+    start_listener
+    install_fake_ds "$(devslot_ds_json "$LISTENER_PORT")"
+    output=$(render_in_sandbox)
+    stop_listener
+    assert_contains "$output" "demo-instance :$LISTENER_PORT"
+    assert_not_contains "$output" "tunneler://"
+}
+
+should_reuse_the_cached_state_within_the_cache_window() {
+    start_listener
+    install_fake_ds "$(devslot_ds_json "$LISTENER_PORT" "$EXAMPLE_TUNNELER_URL")"
+    render_in_sandbox >/dev/null
+    render_in_sandbox >/dev/null
+    stop_listener
+    [[ "$(ds_call_count)" -eq 1 ]] || echo "expected 1 ds call, got $(ds_call_count)"
 }
 
 for test_name in $(declare -F | awk '{print $3}' | grep '^should_'); do

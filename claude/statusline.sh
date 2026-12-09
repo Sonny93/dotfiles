@@ -14,6 +14,11 @@
 # session only wins when its reset is later or its percentage higher.
 # The merged state is logged whenever it changes to
 # ${XDG_STATE_HOME:-$HOME/.local/state}/claude/quota-usage.tsv.
+# Line three exists only in a registered devslot checkout (found by `ds info --json` in the
+# session directory): "● :<port> <tunneler.url>" while the dev server answers on 127.0.0.1
+# (without a link when ds gives no tunneler url: "● <instance> :<port>"), "○ arrêté (ds up)"
+# otherwise. The link is the tunneler.url ds emits, never built here. The segment is cached
+# for a few seconds per directory.
 
 shopt -s extglob
 
@@ -703,6 +708,81 @@ render_line_two_segments() {
   emit_segment "$(render_usages)"
 }
 
+DEVSLOT_CACHE_SECONDS=12
+DEVSLOT_PROBE_TIMEOUT=0.3
+DEVSLOT_INFO_TIMEOUT=2
+DEVSLOT_KILL_GRACE=0.5
+DEVSLOT_STOPPED_LABEL="arrêté (ds up)"
+APP_URL_PORT_PATTERN='^[A-Za-z][A-Za-z0-9+.-]*://[^/:]+:([0-9]{1,5})(/|$)'
+
+devslot_cache_file() {
+  local directory_hash
+  read -r directory_hash _ < <(printf '%s' "$1" | sha1sum)
+  printf '%s/claude/statusline-devslot/%s' "${XDG_RUNTIME_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}}" "$directory_hash"
+}
+
+is_devslot_cache_fresh() {
+  local modified_at
+  modified_at=$(stat -c %Y -- "$1" 2>/dev/null) || return 1
+  local age=$((EPOCHSECONDS - modified_at))
+  [ "$age" -ge 0 ] && [ "$age" -lt "$DEVSLOT_CACHE_SECONDS" ]
+}
+
+store_devslot_cache() {
+  local cache_file="$1"
+  # shellcheck disable=SC2174
+  mkdir -p -m "$QUOTA_LOG_DIRECTORY_MODE" -- "${cache_file%/*}" 2>/dev/null || return 0
+  store_session_record "$cache_file" "$2"
+}
+
+fetch_devslot_fields() {
+  local info
+  command -v ds > /dev/null 2>&1 || return 1
+  info=$(cd -- "$1" 2>/dev/null && timeout -k "$DEVSLOT_KILL_GRACE" "$DEVSLOT_INFO_TIMEOUT" ds info --json --color never 2>/dev/null) || return 1
+  jq -r 'select(.registered == true) | (.name // ""), (.app_url // ""), (.tunneler.url? // "")' <<< "$info" 2>/dev/null
+}
+
+is_port_answering() {
+  timeout "$DEVSLOT_PROBE_TIMEOUT" bash -c ': < "/dev/tcp/127.0.0.1/$1"' _ "$1" 2>/dev/null
+}
+
+render_devslot_state() {
+  local name="$1" port="$2" tunneler_url="$3"
+  if ! is_port_answering "$port"; then
+    printf '%s' "${GRAY}○ ${DEVSLOT_STOPPED_LABEL}${RESET}"
+  elif [ -n "$tunneler_url" ]; then
+    printf '%s' "${GREEN_BOLD}●${RESET} ${GRAY}:${port}${RESET} ${tunneler_url}"
+  else
+    printf '%s' "${GREEN_BOLD}●${RESET} ${GRAY}${name} :${port}${RESET}"
+  fi
+}
+
+build_devslot_segment() {
+  local fields=() fields_output name app_url tunneler_url
+  fields_output=$(fetch_devslot_fields "$1") || return 1
+  mapfile -t fields <<< "$fields_output"
+  name="${fields[0]//[[:cntrl:]]/}"
+  app_url="${fields[1]//[[:cntrl:]]/}"
+  tunneler_url="${fields[2]//[[:cntrl:]]/}"
+  [[ "$app_url" =~ $APP_URL_PORT_PATTERN ]] || return 0
+  render_devslot_state "$name" "${BASH_REMATCH[1]}" "$tunneler_url"
+}
+
+render_devslot() {
+  local directory="${workspace_current_dir:-$PWD}" cache_file segment
+  cache_file=$(devslot_cache_file "$directory")
+  if is_devslot_cache_fresh "$cache_file"; then
+    segment=$(< "$cache_file")
+  else
+    segment=$(build_devslot_segment "$directory") && store_devslot_cache "$cache_file" "$segment"
+  fi
+  printf '%s' "$segment"
+}
+
+render_line_three_segments() {
+  emit_segment "$(render_devslot)"
+}
+
 is_wrapping_enabled() {
   [[ "$COLUMNS" =~ ^[0-9]+$ ]]
 }
@@ -734,3 +814,4 @@ sync_quota_state
 
 render_line_one_segments | print_wrapped_line
 render_line_two_segments | print_wrapped_line
+render_line_three_segments | print_wrapped_line
