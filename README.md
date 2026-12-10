@@ -203,6 +203,7 @@ exec zsh
 | `just own-tools` | Clone devslot (and the tools listed in `~/.config/dotfiles/own-tools`) into `~/dev/<tool>`, pull `main` and run the clone's `scripts/install.sh` when its commit changed; see [Own tools](#own-tools) | ✓ | |
 | `just doctor-server` | Check the shell | ✓ | ✓ |
 | `just doctor-dev` | Check the whole dev machine (also runs `doctor-server`), including delta, which git needs as its pager; reports as `WARN` an own tool that drifted from its clone, a `ds` that does not come from the clone or a second `ds` on the `PATH` (with the removal command); reports an unset `NTFY_TOPIC` as `INFO`; reports as `WARN`, with the command to run by hand and never removing anything, the worktrees of `~/dev` and `~/dotfiles` that linger (already delivered, base not pushed, unshipped work, all without a live Claude session) and the remote branches already merged into the default branch (local refs only, no `git fetch`) | ✓ | |
+| `just clean-branches` | Delete the merged remote branches picked from a numbered list, after a `git fetch` and a confirmation; a branch that moved meanwhile is kept, local branches are never touched, and each deletion prints the command that restores it | ✓ | |
 | `just test` | Run the Claude status line tests (`claude/*.test.sh`), the Claude hook tests (`claude/hooks/*.test.sh`) and the shared script tests (`scripts/*.test.sh`) | ✓ | |
 | `just uninstall-omz` | Remove an old Oh My Zsh / Powerlevel10k install | | |
 

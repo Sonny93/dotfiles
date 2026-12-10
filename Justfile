@@ -441,6 +441,12 @@ doctor-dev: doctor-server
     {{dotfiles}}/scripts/own-tools.sh --check
     {{dotfiles}}/scripts/worktree-report.sh
 
+# Delete merged remote branches, picked from a list
+clean-branches:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    {{dotfiles}}/scripts/clean-branches.sh
+
 # Remove a leftover Oh My Zsh / Powerlevel10k install
 uninstall-omz:
     #!/usr/bin/env bash

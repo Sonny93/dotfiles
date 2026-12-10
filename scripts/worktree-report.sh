@@ -135,16 +135,28 @@ collect_worktree_findings() {
     done < <(list_linked_worktrees "$repository")
 }
 
-collect_merged_branch_findings() {
-    local repository="$1" default_remote branch checked_out
-    default_remote="$(git -C "$repository" symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null)" || return 0
+resolve_default_remote() {
+    git -C "$1" symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null
+}
+
+# Remote branches already in the default one and checked out in no worktree.
+list_merged_remote_branches() {
+    local repository="$1" default_remote="$2" branch checked_out
     checked_out="$(git -C "$repository" worktree list --porcelain | sed -n 's|^branch refs/heads/||p')"
     while IFS= read -r branch; do
         [[ "$branch" == HEAD || "origin/$branch" == "$default_remote" ]] && continue
         grep -qxF "$branch" <<<"$checked_out" && continue
         is_ancestor "$repository" "origin/$branch" "$default_remote" || continue
-        emit_finding merged-branch "remote branch $branch of $repository is merged into $default_remote, remove it with: git -C $repository fetch --prune && git -C $repository push origin --delete $branch"
+        printf '%s\n' "$branch"
     done < <(git -C "$repository" for-each-ref --format='%(refname:lstrip=3)' refs/remotes/origin)
+}
+
+collect_merged_branch_findings() {
+    local repository="$1" default_remote branch
+    default_remote="$(resolve_default_remote "$repository")" || return 0
+    while IFS= read -r branch; do
+        emit_finding merged-branch "remote branch $branch of $repository is merged into $default_remote, remove it with: just -f ~/dotfiles/Justfile clean-branches"
+    done < <(list_merged_remote_branches "$repository" "$default_remote")
 }
 
 collect_findings() {
@@ -175,4 +187,4 @@ main() {
     report_category merged-branch "no merged remote branch left behind" "$findings"
 }
 
-main
+[[ "${BASH_SOURCE[0]}" != "$0" ]] || main

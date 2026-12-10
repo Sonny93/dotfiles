@@ -203,6 +203,7 @@ exec zsh
 | `just own-tools` | Cloner devslot (et les outils listés dans `~/.config/dotfiles/own-tools`) dans `~/dev/<outil>`, tirer `main` et lancer le `scripts/install.sh` du clone quand son commit a changé ; voir [Outils maison](#outils-maison) | ✓ | |
 | `just doctor-server` | Vérifier le shell | ✓ | ✓ |
 | `just doctor-dev` | Vérifier toute la machine de dev (lance aussi `doctor-server`), y compris delta, dont git a besoin comme pager ; signale en `WARN` un outil maison qui a dérivé de son clone, un `ds` qui ne vient pas du clone ou un second `ds` sur le `PATH` (avec la commande de retrait) ; signale en `INFO` un `NTFY_TOPIC` absent ; signale en `WARN`, avec la commande à lancer à la main et sans rien supprimer, les worktrees de `~/dev` et `~/dotfiles` qui traînent (déjà livrés, base non poussée, travail non livré, tous sans session Claude vivante) et les branches distantes déjà fusionnées dans la branche par défaut (refs locales, sans `git fetch`) | ✓ | |
+| `just clean-branches` | Supprimer les branches distantes fusionnées choisies dans une liste numérotée, après un `git fetch` et une confirmation ; une branche qui a bougé entre-temps est gardée, les branches locales ne sont jamais touchées, et chaque suppression affiche la commande qui la restaure | ✓ | |
 | `just test` | Lancer les tests de la barre d'état Claude (`claude/*.test.sh`), les tests des hooks Claude (`claude/hooks/*.test.sh`) et les tests des scripts partagés (`scripts/*.test.sh`) | ✓ | |
 | `just uninstall-omz` | Supprimer une ancienne install Oh My Zsh / Powerlevel10k | | |
 

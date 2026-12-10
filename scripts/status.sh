@@ -269,7 +269,7 @@ print_action() {
     print_styled "$COLOR_CYAN" "    → $(shorten_home "$action")"
 }
 
-# Groups the merged remote branches of the arguments by repository, with one command template for all of them.
+# Groups the merged remote branches of the arguments by repository, with the one command that cleans them.
 print_merged_branches() {
     local message repository
     local -a repositories=()
@@ -285,7 +285,7 @@ print_merged_branches() {
     for repository in "${repositories[@]}"; do
         printf '    %s\n   %s\n' "$(shorten_home "$repository")" "${branches_by_repository[$repository]}"
     done
-    print_styled "$COLOR_CYAN" "    → git -C <dépôt> fetch --prune && git -C <dépôt> push origin --delete <branche>"
+    print_styled "$COLOR_CYAN" "    → just -f ~/dotfiles/Justfile clean-branches"
 }
 
 print_reboot_section() {

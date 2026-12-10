@@ -150,7 +150,7 @@ test_merged_remote_branch() {
     git -C "$dev_root/app" push --quiet origin main:refs/heads/old-feature
     git -C "$dev_root/app" fetch --quiet
     run_report
-    report "should warn about a remote branch merged into the base" "$(expect_contains "remote branch old-feature of $dev_root/app is merged into origin/main")$(expect_contains "push origin --delete old-feature")"
+    report "should warn about a remote branch merged into the base" "$(expect_contains "remote branch old-feature of $dev_root/app is merged into origin/main")$(expect_contains "clean-branches")"
 }
 
 test_unmerged_remote_branch() {
