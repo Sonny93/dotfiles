@@ -15,6 +15,7 @@ The default model is `opusplan` (Opus in plan mode, Sonnet elsewhere): plan and 
 # Ticket Workflow
 
 - Fixed path: framing (`cadrage`, up to the `Ready` status), then a separate implementation session (`notion-ticket`, `Ready` tickets only), then delivery (`livraison`). `handoff` and `reprise` carry unfinished work across sessions.
+- A lot of `Ready` tickets ordered in an index ticket can run unattended through the `pilote` skill: one background session per ticket, a lot branch instead of `main`, no code review by the user, no release.
 - A repo's business rules live in its short `docs/rules.md`, updated in the same commit as the code.
 
 # Applying These Rules

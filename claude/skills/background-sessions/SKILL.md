@@ -31,7 +31,7 @@ The user names the subjects; one session each, never a split of your own. A subj
 
 The new session knows nothing of this conversation: the prompt must stand on its own.
 
-- A `Ready` Notion ticket: `Occupe-toi du ticket Notion <url>` (it loads `notion-ticket`, which stops before committing), plus anything the user said about it.
+- A `Ready` Notion ticket: `Occupe-toi du ticket Notion <url>` (it loads `notion-ticket`, which stops before committing), plus anything the user said about it. A ticket of a lot run by the `pilote` skill gets the prompt that skill gives.
 - A ticket or subject still to frame: `/cadrage <url or subject>`, plus the same.
 - Anything else: the user's request in their words, plus the context this conversation holds that the session needs (files, decisions, constraints), and what to deliver (a report, a plan, a fix waiting for review).
 - Always add one line naming the other sessions launched at the same time and their subjects, so each stays in its scope.

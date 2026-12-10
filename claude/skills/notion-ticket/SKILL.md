@@ -3,8 +3,8 @@ name: notion-ticket
 description: >
   Implement a Ready Notion ticket end-to-end: fetch it, flag it In
   Progress, do the work, keep the ticket updated, stop and wait for the
-  user's review before committing anything, then deliver it through
-  `livraison`. Use when the user says "occupe-toi du ticket notion <id>",
+  user's review before committing anything (unless the ticket's lot runs
+  in autonomous mode), then deliver it through `livraison`. Use when the user says "occupe-toi du ticket notion <id>",
   "prends le ticket <id>", or otherwise hands off
   one or several Notion tickets/cards to work on. When several unrelated
   tickets are handed at once, this session keeps one subject and the
@@ -70,6 +70,10 @@ reference instead of a direct ID/URL) to load the ticket's current title,
 Status, Scope, Type, and body content. Read the full body: it may already
 contain scope notes, links, or prior progress from an earlier session.
 
+When the ticket starts with an « Index du chantier » line, fetch that index
+and read its « Consignes du lot » before anything else: they bind this
+session (see [Autonomous lot](#autonomous-lot)).
+
 ### 2. Flag it In Progress
 
 Once it passed the lifecycle gate and before doing any other work, update the ticket's `Status` property to
@@ -107,7 +111,7 @@ factual and skimmable, not a transcript of the session.
 
 ### 5. Stop: do not commit yet
 
-When the work is done:
+When the work is done, outside an autonomous lot:
 
 - Leave `Status` at `In Progress` while the user reviews the result.
 - **Do not** commit yet. Report that the work is ready for review, with the
@@ -115,7 +119,8 @@ When the work is done:
 
 ### 6. Deliver: only after explicit go-ahead
 
-Once the user approves the reviewed work, run the `livraison` skill: that
+In an autonomous lot, the lot's mode is that go-ahead: run `livraison`
+as soon as the work is done and checked. Otherwise, once the user approves the reviewed work, run the `livraison` skill: that
 approval covers its review step, as long as the diff has not changed since.
 Asked only to commit: use the `commit` skill, push the work branch, and
 leave the ticket `In Progress`.
@@ -131,3 +136,23 @@ session (e.g. sub-tickets filed for findings) whose work is delivered; leave
 any whose work is still open at `In Progress` and say so in the report. The
 board is sorted by last edited time, so the ticket lands at the top of the
 Done column on its own.
+
+## Autonomous lot
+
+A ticket whose index says « Mode autonome : oui » in its « Consignes du lot »
+is run unattended, usually by a session the `pilote` skill launched. The
+consignes win over this skill where they differ. In that mode:
+
+- Work from the lot clone named in the prompt or in the index (« État »):
+  enter the worktree there, so its base is the lot branch, never `main`.
+- Do not stop for a review (step 5): once the « Critères de fin » are met,
+  the project's checks pass, the reviewers the diff calls for have run and
+  their findings are fixed, and the real test the index asks for a
+  sensitive step has passed, run `livraison`, which lands on the lot branch.
+- Never ask the user a question and wait: an idle session reads as finished
+  or blocked to the pilot. On a stop condition of the consignes, or a case
+  the ticket does not settle, write a dated « Point d'étape » (format of
+  `handoff`, step 5) starting with « Bloqué : <cause> », push the work
+  branch, leave the ticket `In Progress`, and end with one line starting
+  with « Bloqué : ».
+- Never release, tag, push `main`, or change a status to pass a gate.

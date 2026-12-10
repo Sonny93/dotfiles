@@ -30,14 +30,14 @@ Commit through the `commit` skill. When `git log <base>..HEAD` holds a `wip:` su
 
 ## 5. Wait for the review
 
-Stop here until the user approves. Go straight on only when they already reviewed this exact work in this conversation and approved delivering it. Requested changes: make them and start again at step 1.
+Stop here until the user approves. Go straight on only when they already reviewed this exact work in this conversation and approved delivering it. A ticket of an autonomous lot (its index's « Consignes du lot » say « Mode autonome : oui ») goes straight on too: the lot's mode is the approval. Requested changes: make them and start again at step 1.
 
-## 6. Check what main will carry
+## 6. Check what the base will carry
 
-Run `git fetch origin`. Without a remote, skip this step.
+`<base>` is the branch the work lands on: `main`, or the lot branch in an autonomous lot. Run `git fetch origin`. Without a remote, skip this step.
 
-- `origin/main` is not an ancestor of `HEAD`: when local `main` is an ancestor of `origin/main`, `git rebase origin/main`, rerun the checks (land pushes the base, the branch is not pushed again); when they have diverged, stop and ask.
-- `git log origin/main..main` lists commits: they are not part of this work and would be pushed with it. Name them and get the user's agreement.
+- `origin/<base>` is not an ancestor of `HEAD`: when local `<base>` is an ancestor of `origin/<base>`, `git rebase origin/<base>`, rerun the checks (land pushes the base, the branch is not pushed again); when they have diverged, stop and ask (in an autonomous lot: stop as blocked).
+- `git log origin/<base>..<base>` lists commits: they are not part of this work and would be pushed with it. Name them and get the user's agreement (in an autonomous lot: stop as blocked).
 
 ## 7. Land and push
 
