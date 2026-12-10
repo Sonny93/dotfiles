@@ -222,14 +222,132 @@ run_container_step() {
     run_visible_labelled "$label" "$label" "$@"
 }
 
+readonly STYLE_BOLD=$'\033[1m'
+readonly COLOR_CYAN=$'\033[36m'
+readonly SUMMARY_TEXT_LIMIT=140
+readonly MERGED_BRANCH_PATTERN='^remote branch ([^ ]+) of ([^ ]+) is merged into [^ ]+, remove it with: '
+readonly RUN_ACTION_PATTERN="^(.*), run '([^']+)'( to [^,]*)?\$"
+readonly REMOVE_ACTION_PATTERN='^(.*), remove it with: (.*)$'
+readonly RESUME_ACTION_PATTERN='^(.*), (resume it with .*)$'
+
+print_styled() {
+    local style="$1"
+    shift
+    if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
+        printf '%s%s%s\n' "$style" "$*" "$COLOR_RESET"
+    else
+        printf '%s\n' "$*"
+    fi
+}
+
+shorten_home() {
+    local tilde='~'
+    printf '%s' "${1//"$HOME"/$tilde}"
+}
+
+shorten_text() {
+    local text
+    text="$(shorten_home "$1")"
+    [ "${#text}" -le "$SUMMARY_TEXT_LIMIT" ] || text="${text:0:SUMMARY_TEXT_LIMIT}…"
+    printf '%s' "$text"
+}
+
+list_report_messages() {
+    sed -n "s/^$1 //p" "$UPDATE_REPORT"
+}
+
+is_actionable() {
+    [[ "$1" =~ $RUN_ACTION_PATTERN || "$1" =~ $REMOVE_ACTION_PATTERN || "$1" =~ $RESUME_ACTION_PATTERN ]]
+}
+
+# Prints one warning as its subject, then what to do about it on its own line.
+print_action() {
+    local message="$1"
+    [[ "$message" =~ $RUN_ACTION_PATTERN || "$message" =~ $REMOVE_ACTION_PATTERN || "$message" =~ $RESUME_ACTION_PATTERN ]] || return 0
+    local subject="${BASH_REMATCH[1]}" action="${BASH_REMATCH[2]}"
+    printf '\n  %s\n' "$(shorten_text "$subject")"
+    print_styled "$COLOR_CYAN" "    → $(shorten_home "$action")"
+}
+
+# Groups the merged remote branches of the arguments by repository, with one command template for all of them.
+print_merged_branches() {
+    local message repository
+    local -a repositories=()
+    local -A branches_by_repository=()
+    for message in "$@"; do
+        [[ "$message" =~ $MERGED_BRANCH_PATTERN ]] || continue
+        repository="${BASH_REMATCH[2]}"
+        [ -n "${branches_by_repository[$repository]:-}" ] || repositories+=("$repository")
+        branches_by_repository[$repository]+="  ${BASH_REMATCH[1]}"
+    done
+    [ "${#repositories[@]}" -gt 0 ] || return 0
+    printf '\n  Branches distantes déjà fusionnées\n'
+    for repository in "${repositories[@]}"; do
+        printf '    %s\n   %s\n' "$(shorten_home "$repository")" "${branches_by_repository[$repository]}"
+    done
+    print_styled "$COLOR_CYAN" "    → git -C <dépôt> fetch --prune && git -C <dépôt> push origin --delete <branche>"
+}
+
+print_reboot_section() {
+    local message
+    while IFS= read -r message; do
+        printf '\n'
+        print_styled "$COLOR_YELLOW$STYLE_BOLD" "⟳ REDÉMARRAGE : $message"
+    done < <(list_report_messages REBOOT)
+}
+
+print_error_section() {
+    local -a errors
+    local message
+    mapfile -t errors < <(list_report_messages ERROR)
+    [ "${#errors[@]}" -gt 0 ] || return 0
+    printf '\n'
+    print_styled "$COLOR_RED$STYLE_BOLD" "ERREURS"
+    for message in "${errors[@]}"; do
+        print_styled "$COLOR_RED" "  ✗ $(shorten_home "$message")"
+    done
+}
+
+print_warning_sections() {
+    local -a warnings merged=() actions=() notes=()
+    local message
+    mapfile -t warnings < <(list_report_messages WARN)
+    for message in "${warnings[@]}"; do
+        if [[ "$message" =~ $MERGED_BRANCH_PATTERN ]]; then
+            merged+=("$message")
+        elif is_actionable "$message"; then
+            actions+=("$message")
+        else
+            notes+=("$message")
+        fi
+    done
+    if [ $((${#merged[@]} + ${#actions[@]})) -gt 0 ]; then
+        printf '\n'
+        print_styled "$STYLE_BOLD" "À FAIRE"
+        print_merged_branches "${merged[@]}"
+        for message in "${actions[@]}"; do
+            print_action "$message"
+        done
+    fi
+    [ "${#notes[@]}" -gt 0 ] || return 0
+    printf '\n'
+    print_styled "$STYLE_BOLD" "À SAVOIR"
+    for message in "${notes[@]}"; do
+        printf '  %s\n' "$(shorten_text "$message")"
+    done
+}
+
 print_report_summary() {
     local report="${UPDATE_REPORT:-}" warning_count error_count reboot_count
     [ -s "$report" ] || return 0
     warning_count="$(grep -c '^WARN ' "$report" || true)"
     error_count="$(grep -c '^ERROR ' "$report" || true)"
     reboot_count="$(grep -c '^REBOOT ' "$report" || true)"
-    printf 'Summary: %s WARN, %s ERROR, %s REBOOT\n' "$warning_count" "$error_count" "$reboot_count"
-    sed 's/^/  /' "$report"
-    [ -z "${UPDATE_LOG:-}" ] || echo "  log: $UPDATE_LOG"
+    printf '\n'
+    print_styled "$STYLE_BOLD" "Summary: $warning_count WARN, $error_count ERROR, $reboot_count REBOOT"
+    print_reboot_section
+    print_error_section
+    print_warning_sections
+    [ -z "${UPDATE_LOG:-}" ] || printf '\n  log: %s\n' "$UPDATE_LOG"
     [ "$error_count" -eq 0 ]
 }

@@ -151,8 +151,25 @@ test_summary_with_error_fails() {
     output="$(print_report_summary)" || summary_status=$?
     [[ "$summary_status" == 1 ]] || detail="status $summary_status"
     [[ "$output" == *"1 WARN, 1 ERROR, 1 REBOOT"* ]] || detail="$detail counts [$output]"
-    [[ "$output" == *"ERROR Install"* && "$output" == *"log: $UPDATE_LOG"* ]] || detail="$detail lines [$output]"
+    [[ "$output" == *"✗ Install"* && "$output" == *"log: $UPDATE_LOG"* ]] || detail="$detail lines [$output]"
     report "should list the report lines and fail when the report holds an ERROR" "$detail"
+}
+
+test_summary_groups_warnings() {
+    local detail="" output
+    reset_files
+    {
+        echo "WARN remote branch one of /srv/app is merged into origin/main, remove it with: git push one"
+        echo "WARN remote branch two of /srv/app is merged into origin/main, remove it with: git push two"
+        echo "WARN klassy is stale, run 'paru -S --rebuild klassy'"
+        echo "WARN pull skipped"
+    } >"$UPDATE_REPORT"
+    output="$(print_report_summary)"
+    [[ "$output" == *$'/srv/app\n     one  two\n'* ]] || detail="branches not grouped"
+    [[ "$output" == *$'  klassy is stale\n    → paru -S --rebuild klassy'* ]] || detail="$detail action not split"
+    [[ "$output" == *$'À SAVOIR\n  pull skipped'* ]] || detail="$detail note missing"
+    [[ "$output" != *$'\033'* ]] || detail="$detail color outside a terminal"
+    report "should group merged branches, split actions from notes and stay plain outside a terminal" "${detail:+$detail [$output]}"
 }
 
 test_summary_clean_report_is_silent() {
@@ -317,6 +334,7 @@ test_warn_appends_to_report
 test_warn_without_report_prints_only
 test_report_line_without_report_is_noop
 test_summary_with_error_fails
+test_summary_groups_warnings
 test_summary_clean_report_is_silent
 
 echo "$passed_count passed, $failed_count failed"

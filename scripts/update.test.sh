@@ -228,7 +228,7 @@ test_error_in_report_fails_with_summary() {
     run_update
     update_arguments=(--verbose)
     [[ "$exit_status" == 1 ]] || detail="exit status $exit_status"
-    [[ "$stdout" == *"1 ERROR"* && "$stdout" == *"ERROR boom"* && "$stdout" == *"log: $SANDBOX/state"* ]] || detail="$detail stdout [$stdout]"
+    [[ "$stdout" == *"1 ERROR"* && "$stdout" == *"✗ boom"* && "$stdout" == *"log: $SANDBOX/state"* ]] || detail="$detail stdout [$stdout]"
     report "should print the summary with the log path and exit 1 when the report holds an ERROR" "$detail"
 }
 
@@ -238,7 +238,7 @@ test_failing_hook_is_reported() {
     install_hook_script "exit 7"
     run_update
     [[ "$exit_status" == 1 ]] || detail="exit status $exit_status"
-    [[ "$stdout" == *"ERROR update hook"* ]] || detail="$detail stdout [$stdout]"
+    [[ "$stdout" == *"✗ update hook"* ]] || detail="$detail stdout [$stdout]"
     report "should report an ERROR and exit 1 when the update hook fails" "$detail"
 }
 
