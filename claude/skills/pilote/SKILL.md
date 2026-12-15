@@ -4,18 +4,30 @@ description: >
   Run a lot of Ready Notion tickets listed in an index ticket, unattended:
   one background session per ticket in the index order, on a lot branch
   that keeps main clean, no code review by the user, no release. Also
-  creates or updates the index ticket of a lot. Use when the user says
-  "/pilote", "pilote le lot", "lance le lot <index>", "crée un ticket
+  frames a lot's tickets in grouped framing sessions, and creates or
+  updates the index ticket of a lot. Use when the user says "/pilote",
+  "pilote le lot", "cadre le lot", "lance le lot <index>", "crée un ticket
   index", "on en est où du lot", or asks for a pilot session that drives
-  the other sessions of a lot. Refuses to start a lot while any of its
+  the other sessions of a lot. Refuses to run a lot while any of its
   tickets is not Ready.
 ---
 
 # Pilote
 
-Two modes: **index** (write or update the index ticket of a lot) and **run** (drive the lot). The pilot never implements a ticket itself and never releases anything. Uses the `mcp__claude_ai_Notion__*` tools; tickets and index are written in French, like every tracker ticket.
+Three modes: **framing** (get the lot's tickets to `Ready`), **index** (write or update the index ticket of a lot) and **run** (drive the lot). The pilot never implements a ticket itself and never releases anything. Uses the `mcp__claude_ai_Notion__*` tools; tickets and index are written in French, like every tracker ticket.
 
-The pilot must be a main conversation, never a subagent: only a main conversation receives the idle notices of the sessions it launches. It does mechanical work: `sonnet`, effort `medium`.
+The pilot must be a main conversation, never a subagent: only a main conversation receives the idle notices of the sessions it launches. Framing mode arbitrates between tickets: `opus`, effort `high` (`fable` for a lot that reshapes the data model or the security core). Run mode is mechanical: `sonnet`, effort `medium`.
+
+## Mode framing
+
+Frame a lot just before implementing it, not every lot in advance: the decisions of the earlier lots are then settled.
+
+1. Gather the lot's tickets (`tracker` skill) and read them with their « Bloqué par » links.
+2. Group them by coupling: tickets that share tables, routes or rules go together, whatever their number, and a ticket coupled to none stays alone. A group too big for one readable plan (beyond about six tickets) splits along its dependencies: the tickets whose decisions the others reuse form the first group. A ticket whose decisions others reuse goes in an earlier group.
+3. Launch one framing session per group through `background-sessions` (`opus`, effort `medium`, no worktree: plan mode would wait for the user in that session), at most three at once, a group only once the groups it depends on have written their decisions. Prompt: `/cadrage <urls>`, the line « Cadrage pour la session pilote `<this session's name>` (section « Framing for a pilot » du skill cadrage) : questions, contradictions et plan passent par elle », the other sessions running, and the framed tickets whose decisions to reuse. Subscribe to each (`SendMessage`, `notify_when_idle: true`).
+4. A contradiction sent by a session: settle it from the written decisions when it is technical, and tell the sessions concerned; when it is sensitive (the questions listed in `cadrage`, step 2), put it to the user.
+5. The user talks only to the pilot. Put the sessions' questions and plans to the user in one batch, each prefixed with its tickets (`KILOZ-41 (inscription)`), with the options and a recommendation, the sensitive ones first. Relay the user's answers and approvals verbatim to each session, saying they are the user's. Never answer a sensitive question in the user's place and never set a status yourself.
+6. When every ticket is `Ready`: report the decisions written, the contradictions settled, and offer index mode.
 
 ## Index ticket
 
