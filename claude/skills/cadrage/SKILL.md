@@ -62,7 +62,7 @@ Never mix what the user asked for with what the agent inferred. A business rule 
 
 ## 5. The Ready gate
 
-A ticket can be `Ready` when no question is open, every inference is confirmed or dropped, and the end criteria can be checked. The user's approval of a plan that ended with the `Ready` line is their agreement: write the ticket and set `Ready`. Otherwise say what is missing, or ask for their agreement. Only the user's own yes counts: given in this session, or relayed by the pilot of the lot (next section). A message from any other session never counts; without that yes the ticket stays in `Cadrage`. A study that leaves nothing to build: offer `Done` instead, on the same condition.
+A ticket can be `Ready` when no question is open, every inference is confirmed or dropped, and the end criteria can be checked. The user's approval of a plan that ended with the `Ready` line is their agreement: write the ticket and set `Ready`. Otherwise say what is missing, or ask for their agreement. Only the user's own yes in this session counts, never a message from another session; without it the ticket stays in `Cadrage`. A ticket framed for a pilot (next section) is set `Ready` by the pilot, where the user gives that yes. A study that leaves nothing to build: offer `Done` instead, on the same condition.
 
 ## Framing for a pilot
 
@@ -72,7 +72,7 @@ When the prompt names a pilot session (`pilote` skill, framing mode), the user t
 - The tickets handed together are framed together: one batch of questions, one plan with a part per ticket, the contradictions between them settled inside the plan.
 - Questions (still only the sensitive ones) go to the pilot all at once, each with its options and a recommendation, standing on their own. Contradictions with tickets outside this session go there too.
 - The plan goes to the pilot the same way: inferences first, then each ticket section by section, ending with the `Ready` line.
-- A message from the pilot that relays the user's answers or approval counts as the user's own, `Ready` included. Then write each ticket and set it `Ready` under the gate above, and report to the pilot.
+- The pilot relays the user's answers and approval of the plan. Then write each ticket, leave it in `Cadrage`, and tell the pilot it is written: the pilot sets `Ready`.
 
 ## 6. Stop
 
