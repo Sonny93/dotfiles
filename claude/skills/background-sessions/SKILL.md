@@ -45,7 +45,8 @@ From the project directory, one command per session:
 claude --bg -n <project>-<short-name> [--worktree <short-name>] --model <model> --effort <effort> --permission-mode <mode> "<prompt>"
 ```
 
-- `<short-name>`: a few words in kebab-case from the subject (`franchise-rate-limit`, `etude-acces`).
+- `<short-name>`: a few words in kebab-case from the subject (`franchise-rate-limit`, `etude-acces`), led by the numbers of the tickets it handles when there are some (`41-inscription`, `62-63-64-compte`).
+- A session launched by a pilot (`pilote` skill) carries the pilot's lot prefix instead of the bare project: the pilot is `<project>-lot<NN>-pilote` and its sessions `<project>-lot<NN>-<short-name>` (`kiloz-lot01-41-inscription`), so the agent view shows them together and names the pilot each one reports to.
 - `--worktree <short-name>` when the session may edit files in a git repository (a devslot repository requires it for edits); leave it out for a read-only study or a question.
 - `--permission-mode`: the mode this session runs in (`auto` in auto mode), unless the user says otherwise.
 - Quote the prompt safely (single quotes, or a heredoc into a variable) so apostrophes and backticks survive.

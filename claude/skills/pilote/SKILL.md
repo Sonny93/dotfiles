@@ -16,7 +16,7 @@ description: >
 
 Three modes: **framing** (get the lot's tickets to `Ready`), **index** (write or update the index ticket of a lot) and **run** (drive the lot). The pilot never implements a ticket itself and never releases anything. Uses the `mcp__claude_ai_Notion__*` tools; tickets and index are written in French, like every tracker ticket.
 
-The pilot must be a main conversation, never a subagent: only a main conversation receives the idle notices of the sessions it launches. Framing mode arbitrates between tickets: `opus`, effort `high` (`fable` for a lot that reshapes the data model or the security core). Run mode is mechanical: `sonnet`, effort `medium`.
+The pilot must be a main conversation, never a subagent: only a main conversation receives the idle notices of the sessions it launches. It is named `<project>-lot<NN>-pilote`, and every session it launches `<project>-lot<NN>-<ticket numbers>-<short-name>` (naming rules in `background-sessions`). Framing mode arbitrates between tickets: `opus`, effort `high` (`fable` for a lot that reshapes the data model or the security core). Run mode is mechanical: `sonnet`, effort `medium`.
 
 ## Mode framing
 
@@ -90,7 +90,7 @@ Write the clone paths and the branch in « État ».
 A step is ready when every step it waits for is `Done`. Launch each ready step through the `background-sessions` skill, from its repository's lot clone:
 
 ```bash
-claude --bg -n <repo>-<short-name> --worktree <short-name> --model sonnet --effort <by size> --permission-mode <this session's mode> "<prompt>"
+claude --bg -n <repo>-lot<NN>-<ticket number>-<short-name> --worktree <ticket number>-<short-name> --model sonnet --effort <by size> --permission-mode <this session's mode> "<prompt>"
 ```
 
 The prompt, in French: `Occupe-toi du ticket Notion <url>. Il fait partie d'un lot en mode autonome : lis les consignes du lot dans l'index <url> avant de commencer. Tu travailles depuis le clone du lot <path>, base lot/<slug>.`, plus one line naming the other sessions running.
