@@ -248,9 +248,27 @@ claude:
         echo "Merged base settings into $local_settings"
     }
 
+    # ~/.claude.json holds what /config calls global settings, next to state and tokens: only the base keys are set
+    merge_global_config() {
+        local global_config="{{home}}/.claude.json" current="{}" merged temporary_file
+        if [ -f "$global_config" ]; then
+            current="$(cat "$global_config")"
+        fi
+        merged="$(jq -s '.[0] * .[1]' <(printf '%s' "$current") "$repo_config/claude.json")"
+        if [ "$(jq -S . <<<"$current")" = "$(jq -S . <<<"$merged")" ]; then
+            echo ".claude.json already up to date."
+            return 0
+        fi
+        temporary_file="$(mktemp "$global_config.XXXXXX")"
+        printf '%s\n' "$merged" >"$temporary_file"
+        mv "$temporary_file" "$global_config"
+        echo "Merged base global config into $global_config"
+    }
+
     eval "$(mise env -s bash)"
     require_jq
     jq empty "$base_settings"
+    jq empty "$repo_config/claude.json"
     "$repo_config/prune-plugins.sh" "$base_settings" "$claude_home"
     mkdir -p "$claude_home/agents" "$claude_home/skills"
     link_repo_entries
@@ -258,6 +276,7 @@ claude:
     prune_dangling_links "$claude_home/agents"
     prune_dangling_links "$claude_home/skills"
     merge_settings
+    merge_global_config
     echo "Claude Code config linked."
 
 # Install devslot (and the tools listed in ~/.config/dotfiles/own-tools) from clones of their repositories in ~/dev
@@ -430,6 +449,13 @@ doctor-dev: doctor-server
         ok "Claude Code settings contain the base settings"
     else
         warn "Claude Code settings differ from the base settings, run 'just claude'"
+    fi
+    if command -v jq >/dev/null 2>&1; then
+        if jq -e --slurpfile base "$repo_config/claude.json" '. * $base[0] == .' "{{home}}/.claude.json" >/dev/null 2>&1; then
+            ok "Claude Code global config contains the base keys"
+        else
+            warn "Claude Code global config differs from the base keys, run 'just claude'"
+        fi
     fi
     missing_tools="$(mise ls --global --missing)"
     if [ -z "$missing_tools" ]; then
