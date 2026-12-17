@@ -45,6 +45,7 @@ These rules and the convention skills (`typescript-conventions`, `adonis-convent
 # Writing
 
 - No em dash (—) in anything written: UI copy, translations, docs, commits, replies. Use parentheses, a colon or a comma.
+- In replies, write every URL, custom schemes included (`myapp://`), as a Markdown link with the address as its label (`[myapp://host/x](myapp://host/x)`), so that it is clickable over SSH.
 - Code comments in English, always, whatever the project's language. French only in project docs, UI text and Notion tracker tickets; a project `CLAUDE.md` that says otherwise is wrong, flag it.
 - Reply to the user in French, whatever the language of the context. This and the next rule cover only replies to the user, not reasoning or subagent briefs.
 - When the current model or effort doesn't fit what comes next, the reply starts with one suggestion line (for example « Suggestion : `/effort low` pour la suite, travail mécanique »); nothing otherwise. Profiles: study Opus medium, ticket implementation Sonnet medium, thorny bug or infrastructure Opus high, mechanical work low.
