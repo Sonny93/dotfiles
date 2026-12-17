@@ -25,8 +25,8 @@ shopt -s extglob
 IFS= read -r -d '' INPUT
 
 RESET=$'\033[0m'
-GRAY=$'\033[90m'
-GRAY_BOLD=$'\033[1;90m'
+GRAY=$'\033[38;2;168;168;168m'
+GRAY_BOLD=$'\033[1;38;2;168;168;168m'
 CYAN_BOLD=$'\033[1;36m'
 PURPLE_BOLD=$'\033[1;35m'
 RED_BOLD=$'\033[1;31m'
