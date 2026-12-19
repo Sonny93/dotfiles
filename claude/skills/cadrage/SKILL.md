@@ -26,7 +26,7 @@ Enter plan mode (`EnterPlanMode`). Read the ticket, the code it concerns and the
 
 - **Question or study**: answer it with evidence, the viable options, what each costs later, and a recommendation.
 - **Bug**: reproduce it, find the root cause and show the evidence, state the expected behavior and the regression test. No fix.
-- **Feature**: need, business rules, edge cases, technical plan, verifiable end criteria. More than one session of work: split it into lots, one ticket each.
+- **Feature**: need, business rules, edge cases, technical plan, verifiable end criteria. More than one session of work: split it into lots, one ticket each. Visual work: mockups use the project's real tokens and shapes, so that what the user approves can be built, and the end criteria include a side-by-side browser comparison with them, remaining gaps listed.
 
 Ask the user only the sensitive questions, all at once, each with a recommendation:
 
