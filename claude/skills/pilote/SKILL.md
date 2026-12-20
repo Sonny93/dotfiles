@@ -54,7 +54,7 @@ A ticket filed later for the lot goes into the index at its place, with that lin
 - **Mode autonome** : oui. Pas de relecture de code par l'utilisateur : une session termine son ticket, le livre sur la branche du lot et s'arrête. `notion-ticket` et `livraison` ne s'arrêtent pas pour attendre une relecture.
 - **Branche du lot** : `lot/<slug>`, dans chaque repo du lot, créée depuis `origin/main`. Les sessions travaillent depuis le clone du lot (chemin dans « État ») et livrent sur cette branche. Rien ne va sur `main` pendant le lot.
 - **Modèle** : `sonnet`, effort `medium` pour S et M, `high` pour L et XL.
-- **Contrôles** : les vérifications du projet, les jobs rapides de la CI, et les relecteurs que le diff appelle (sécurité, accessibilité, performance), comme d'habitude.
+- **Contrôles** : en local, lint, format, types et seulement les fichiers de test écrits ou corrigés (la suite complète en local seulement sans CI) ; les jobs rapides de la CI font foi ; et les relecteurs que le diff appelle (sécurité, accessibilité, performance), comme d'habitude.
 - **Tests de bout en bout** : la session lance seulement ceux que son ticket écrit ou touche, et n'attend pas le job de bout en bout de la CI. La suite complète se vérifie en fin de lot.
 - **Tickets sensibles** : essai réel dans l'environnement de test du lot avant de livrer, décrit dans le ticket.
 - **Conditions d'arrêt** : le cadrage ne couvre pas un cas ; un relecteur signale un problème de sécurité que la session ne sait pas corriger ; un test réel échoue deux fois ; `livraison` refuse (rebase en conflit, push refusé). La session écrit alors un « Point d'étape » commençant par « Bloqué : <cause> », laisse le ticket `In Progress` et s'arrête, sans poser de question.
@@ -117,7 +117,7 @@ Never fix, commit or deliver in place of a session.
 
 When every step is `livré` (or the user stops the lot):
 
-1. In each lot clone: `git fetch origin`, `git rebase origin/main` when main moved, run the project's checks, `git push --force-with-lease origin lot/<slug>` only when rebased. The full end-to-end suite must be green on the final head (the CI run, or a local run without CI) before the report asks for the merge.
+1. In each lot clone: `git fetch origin`, `git rebase origin/main` when main moved, run the project's checks (with CI: lint and typecheck locally, the tests in CI), `git push --force-with-lease origin lot/<slug>` only when rebased. The full end-to-end suite must be green on the final head (the CI run, or a local run without CI) before the report asks for the merge.
 2. Report to the user: steps delivered, steps blocked and why, `git log --oneline origin/main..lot/<slug>` per repository, and what to try by hand before merging (the sensitive steps first).
 3. Wait. Only on the user's explicit go-ahead: `git push origin lot/<slug>:main` (a fast-forward, never forced), then remove the lot branch on the remote and the clones, and set the index to `Done`. A release stays the user's own step.
 

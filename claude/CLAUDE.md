@@ -71,7 +71,8 @@ These rules and the convention skills (`typescript-conventions`, `adonis-convent
 - One behavior per test: one arrange + act, as many assertions as its outcome needs. Tests that share the same arrange and act are one test.
 - Names say what should happen and when: `should return 404 when user does not exist`.
 - Unit tests by default, integration tests only at boundaries (DB, HTTP, filesystem). Test files sit next to their source.
-- In a lot of tickets on one lot branch (`pilote` skill), slow end-to-end suites run once, at the end of the lot: each session runs the project's checks and only the end-to-end tests it wrote or touched, and does not wait for CI's end-to-end job. The full suite is green before the lot reaches main.
+- When CI runs the tests, the full suite runs there, not on this machine: locally run lint, format check, typecheck and only the test files you write or are fixing, then push and read the CI result. Wherever a skill or a project asks for checks to pass before delivery, the CI run of the pushed commit counts. Without CI (or for tests CI does not run), the full suite runs locally.
+- In a lot of tickets on one lot branch (`pilote` skill), slow end-to-end suites are verified once, at the end of the lot: each session does not wait for CI's end-to-end job. The full suite is green before the lot reaches main.
 
 # Git
 
