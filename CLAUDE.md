@@ -2,7 +2,7 @@
 
 Personal setup for zsh, git, mise and Starship, split into two machine roles:
 
-- **Dev machine** (Debian or Arch family, e.g. CachyOS): shell, every mise tool, git hooks, `gh`, Claude Code config (`just dev`). The machines the user sits at hold the key through the Bitwarden SSH agent; their desktop setup (Bitwarden, Tabby, GUI apps, `/etc`) comes from a separate private repo, never from dotfiles. A remote dev machine reached over SSH has no key of its own: it borrows the client's Bitwarden agent through `ForwardAgent`.
+- **Dev machine** (Debian or Arch family, e.g. CachyOS): shell, every mise tool, git hooks, `gh`, Claude Code config (`just dev`). The machines the user sits at hold the key through the Bitwarden SSH agent; their desktop setup (Bitwarden, Ghostty, GUI apps, `/etc`) comes from a separate private repo, never from dotfiles. A remote dev machine reached over SSH has no key of its own: it borrows the client's Bitwarden agent through `ForwardAgent`.
 - **Server / VPS**: shell only (`just server`).
 
 ## Setting up a machine
