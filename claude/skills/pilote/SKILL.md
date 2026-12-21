@@ -82,7 +82,7 @@ For each repository of the lot:
 
 1. Clone it next to the main checkouts, in `<dev root>/.lots/<slug>/<repo>` (`<dev root>` is the parent folder of the main checkout), never inside the main checkout: `ds worktree land` lands on the branch checked out in the main checkout of a clone, so the lot needs a clone whose checkout is the lot branch.
 2. `git switch -c lot/<slug> origin/main`, then `git push -u origin lot/<slug>`. An existing `lot/<slug>`: reuse it, never reset it.
-3. Prepare the clone like a fresh checkout, following its `README.md` or `CLAUDE.md` (dependencies; `ds init` when the main checkout uses devslot).
+3. Prepare the clone like a fresh checkout, following its `README.md` or `CLAUDE.md` (dependencies). devslot needs no step of its own: `ds up` registers a checkout the first time it runs there.
 
 Write the clone paths and the branch in « État ».
 
