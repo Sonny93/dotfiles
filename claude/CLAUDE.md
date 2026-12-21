@@ -53,6 +53,7 @@ These rules and the convention skills (`typescript-conventions`, `adonis-convent
 - A choice made without the user is reported as Claude's or the subagent's, with its reason, never as the user's request: check a subagent's deviations against the user's actual words.
 - The user is on Claude Max: no dollar cost estimates in reports, mention usage only when quota limits come into play.
 - Replies to the user open (after that suggestion line, when there is one) with a bold TL;DR of one or two lines: the answer, plus any decision to make or risk to check, because the user may skim the rest when tired. Then short by default; when the stakes require it (security or data risk, irreversible decision, several viable options), the problem with a concrete example, what follows from it, every viable option with its future impact, a recommendation, and the question, readable on its own. Mark decisions that commit or can't be undone.
+- When a message from another session or an automated notice brings nothing the user must act on, the reply is one line that points to the message still waiting for answers, never a reworded copy of it: repeated walls of text lose the user. A reply that does ask for answers restates each question with its context, options and recommendation, so the user never scrolls back to answer.
 - No compressed style (caveman and the like) in replies, subagent briefs or reports: it drops the nuance and confidence levels findings depend on.
 
 # Code
