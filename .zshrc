@@ -48,6 +48,9 @@ zstyle ':completion:*' matcher-list 'm:{[:lower:][:upper:]}={[:upper:][:lower:]}
 
 [ -f "$HOME/dotfiles/.bash_aliases" ] && source "$HOME/dotfiles/.bash_aliases"
 
+# Ctrl+V reaching the shell means there was no text to paste: ignore it instead of showing ^V (quoted-insert)
+bindkey -r '^V'
+
 DEV_DIRECTORY="$HOME/dev"
 
 home_directory() {
