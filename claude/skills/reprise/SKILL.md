@@ -18,11 +18,16 @@ Fetch it with the `mcp__claude_ai_Notion__*` tools and read the latest "Point d'
 
 ## 2. Enter the worktree
 
-Find the branch's worktree with `git worktree list` and enter it with `EnterWorktree` (`path`). When it doesn't exist on this machine, run `git fetch origin`, `git worktree add` it from the remote branch under `.claude/worktrees/`, then enter it.
+Find the branch's worktree with `git worktree list` and enter it with `EnterWorktree` (`path`). When it doesn't exist on this machine, run `git fetch origin`, create it from the main checkout (Bash timeout 180000 ms), then enter the path it prints:
+
+- `ds worktree add <branch> --base <base>`, adding `--from origin/<branch>` when there is no local branch. `<base>` is `lot/<slug>` for a ticket of a lot still open (`git branch --track lot/<slug> origin/lot/<slug>` first when it is only on the remote), `main` otherwise.
+- Without `ds worktree add`, or for a branch name with a `/`: `git worktree add` it under `.claude/worktrees/`.
 
 ## 3. Sync the branch
 
 Run `git fetch`. When the remote branch is ahead, `git merge --ff-only`. When the branches have diverged, stop and ask.
+
+A ticket of a lot whose « Point d'étape » gives a start commit was blocked before the lot branch was rewritten: after step 5, run `git rebase --onto <new base> <start commit>`. The new base is `lot/<slug>`, or `origin/main` when the lot is already on `main`: deliver it then with `ds worktree land --onto main`, after the usual review (the lot's mode never covers `main`).
 
 ## 4. Start the environment
 

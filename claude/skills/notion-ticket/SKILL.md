@@ -143,8 +143,11 @@ A ticket whose index says « Mode autonome : oui » in its « Consignes du lot �
 is run unattended, usually by a session the `pilote` skill launched. The
 consignes win over this skill where they differ. In that mode:
 
-- Work from the lot clone named in the prompt or in the index (« État »):
-  enter the worktree there, so its base is the lot branch, never `main`.
+- Before any work, check the base of the worktree the session is in:
+  `git config branch.<current branch>.devslotBase` must be the lot branch
+  named in the index. Anything else (no value, `main`, the main checkout)
+  means the session was launched without `ds worktree add`: stop as blocked,
+  write no code and push nothing.
 - Do not stop for a review (step 5): once the « Critères de fin » are met,
   the project's checks pass, the reviewers the diff calls for have run and
   their findings are fixed, and the real test the index asks for a

@@ -18,11 +18,11 @@ Consumers never carry a `link:` or a `pnpm patch` on `@minimalstuff/*`: the cons
 
 ## Change a library
 
-1. Always in a worktree branched from `origin/main`, never in the main checkout (other sessions work in the same repo): `git -C <lib> fetch origin && git -C <lib> worktree add .worktrees/<consumer>-<topic> -b <branch> origin/main`. One worktree per need.
+1. Always in a worktree branched from `origin/main`, never in the main checkout (other sessions work in the same repo): from `<lib>`, `git fetch origin && ds worktree add <consumer>-<topic> --from origin/main` (Bash timeout 180000 ms). It prints the worktree path, and the branch has the same name. Without `ds worktree add`: `git worktree add .worktrees/<consumer>-<topic> -b <consumer>-<topic> origin/main`. One worktree per need.
 2. In the worktree: `pnpm install`, then the change with the library's own rules (its CLAUDE.md, tests, a line under `## [Unreleased]` in `CHANGELOG.md`, `**Breaking:**` when it is one). Verify it in the library (tests, stories), not through the consumer.
 3. A branch left unfinished is rebased on `origin/main` when work resumes. `main` only ever holds finished work, because a release ships everything on it.
 4. A major in progress (breaking changes meant to ship together) lives on an integration branch named after it (`v6`), pushed to origin. Check for one first: `git -C <lib> branch -r --list 'origin/v*'`.
-   - Work for that major branches from `origin/v<N>` instead of `origin/main`, merges back into it, and is never released on its own.
+   - Work for that major branches from `origin/v<N>` instead of `origin/main` (`--from origin/v<N>`), merges back into it, and is never released on its own.
    - A fix or feature for the current major still branches from `origin/main` and is released as usual.
    - To bring those releases into the major, merge `origin/main` into `v<N>` (never rebase or force-push it: other branches start from it).
    - When the major is complete and the user asks for it, merge `origin/main` into `v<N>` once more, run the checks, fast-forward `main` (`git push origin v<N>:main`), then release.
@@ -35,7 +35,7 @@ The user's go-ahead to do the change covers committing, pushing and releasing it
 2. Pick the increment from `[Unreleased]`: `**Breaking:**` gives `major` (`minor` while the version is below 1.0), `### Added` gives `minor`, otherwise `patch`.
 3. Release through CI only: `gh workflow run publish.yml -R minimalstuff/<lib> -f increment=<increment>`. Never `pnpm release`, release-it, `npm publish` or `git tag` locally: tags are reserved to CI.
 4. Wait for it in the background (`gh run watch <run id> -R minimalstuff/<lib> --exit-status`), then install the new version in the consumer that asked for it (see below).
-5. Clean up: `git -C <lib> worktree remove .worktrees/<name>`, delete the branch locally and on the remote.
+5. Clean up: `ds down` in the worktree when an app runs there, then `git -C <lib> worktree remove <worktree path>` (the removal command of `ds` is refused to agents), delete the branch locally and on the remote.
 
 ## Update a consumer
 

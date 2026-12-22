@@ -52,7 +52,7 @@ A ticket filed later for the lot goes into the index at its place, with that lin
 
 ```markdown
 - **Mode autonome** : oui. Pas de relecture de code par l'utilisateur : une session termine son ticket, le livre sur la branche du lot et s'arrête. `notion-ticket` et `livraison` ne s'arrêtent pas pour attendre une relecture.
-- **Branche du lot** : `lot/<slug>`, dans chaque repo du lot, créée depuis `origin/main`. Les sessions travaillent depuis le clone du lot (chemin dans « État ») et livrent sur cette branche. Rien ne va sur `main` pendant le lot.
+- **Branche du lot** : `lot/<slug>`, dans chaque repo du lot, créée depuis `origin/main`. Les sessions travaillent dans un worktree parti de la branche du lot et livrent sur cette branche. Rien ne va sur `main` pendant le lot.
 - **Modèle** : `sonnet`, effort `medium` pour S et M, `high` pour L et XL.
 - **Contrôles** : en local, lint, format, types et seulement les fichiers de test écrits ou corrigés (la suite complète en local seulement sans CI) ; les jobs rapides de la CI font foi ; et les relecteurs que le diff appelle (sécurité, accessibilité, performance), comme d'habitude.
 - **Tests de bout en bout** : la session lance seulement ceux que son ticket écrit ou touche, et n'attend pas le job de bout en bout de la CI. La suite complète se vérifie en fin de lot.
@@ -78,23 +78,29 @@ Fetch the index, then every ticket of « Ordre de traitement », absorbed ones i
 
 ### 2. Set up the lot
 
-For each repository of the lot:
+First, `ds worktree add --help` must answer. Otherwise stop and give the command that installs a recent `ds`: `just own-tools`, from the dotfiles checkout.
 
-1. Clone it next to the main checkouts, in `<dev root>/.lots/<slug>/<repo>` (`<dev root>` is the parent folder of the main checkout), never inside the main checkout: `ds worktree land` lands on the branch checked out in the main checkout of a clone, so the lot needs a clone whose checkout is the lot branch.
-2. `git switch -c lot/<slug> origin/main`, then `git push -u origin lot/<slug>`. An existing `lot/<slug>`: reuse it, never reset it.
-3. Prepare the clone like a fresh checkout, following its `README.md` or `CLAUDE.md` (dependencies). devslot needs no step of its own: `ds up` registers a checkout the first time it runs there.
+Then, for each repository of the lot, from its main checkout and without changing its branch:
 
-Write the clone paths and the branch in « État ».
+1. `git fetch origin`.
+2. Get the lot branch, never resetting an existing one. A local `lot/<slug>`: reuse it (`git fetch origin lot/<slug>:lot/<slug>` when it is behind). Only on the remote: `git branch --track lot/<slug> origin/lot/<slug>`. Nowhere: `git branch --no-track lot/<slug> origin/main`.
+3. `git push -u origin lot/<slug>`.
+
+Write the branch in « État ».
 
 ### 3. Launch the ready steps
 
-A step is ready when every step it waits for is `Done`. Launch each ready step through the `background-sessions` skill, from its repository's lot clone:
+A step is ready when every step it waits for is `Done`. Launch each ready step through the `background-sessions` skill, from its repository's main checkout, with a Bash timeout of 180000 ms:
 
 ```bash
-claude --bg -n <repo>-lot<NN>-<ticket number>-<short-name> --worktree <ticket number>-<short-name> --model sonnet --effort <by size> --permission-mode <this session's mode> "<prompt>"
+ds worktree add <ticket number>-<short-name> --from lot/<slug> \
+  && [ "$(git config branch.<ticket number>-<short-name>.devslotBase)" = lot/<slug> ] \
+  && claude --bg -n <repo>-lot<NN>-<ticket number>-<short-name> --worktree <ticket number>-<short-name> --model sonnet --effort <by size> --permission-mode <this session's mode> "<prompt>"
 ```
 
-The prompt, in French: `Occupe-toi du ticket Notion <url>. Il fait partie d'un lot en mode autonome : lis les consignes du lot dans l'index <url> avant de commencer. Tu travailles depuis le clone du lot <path>, base lot/<slug>.`, plus one line naming the other sessions running.
+`ds worktree add` comes first: `claude --worktree` alone would start the session from `main`. A refusal or a base that differs: launch nothing and say why.
+
+The prompt, in French: `Occupe-toi du ticket Notion <url>. Il fait partie d'un lot en mode autonome : lis les consignes du lot dans l'index <url> avant de commencer. Ta base est lot/<slug>.`, plus one line naming the other sessions running.
 
 - At most 3 sessions at once, and two at once only when they touch different repositories or clearly separate files; otherwise one after the other.
 - Right after each launch, subscribe to its end: `SendMessage` to the session name with `notify_when_idle: true` and no message.
@@ -115,11 +121,18 @@ Never fix, commit or deliver in place of a session.
 
 ### 5. End of the lot
 
-When every step is `livré` (or the user stops the lot):
+When every step is `livré` (or the user stops the lot) and no ticket session is still running, for each repository:
 
-1. In each lot clone: `git fetch origin`, `git rebase origin/main` when main moved, run the project's checks (with CI: lint and typecheck locally, the tests in CI), `git push --force-with-lease origin lot/<slug>` only when rebased. The full end-to-end suite must be green on the final head (the CI run, or a local run without CI) before the report asks for the merge.
-2. Report to the user: steps delivered, steps blocked and why, `git log --oneline origin/main..lot/<slug>` per repository, and what to try by hand before merging (the sensitive steps first).
-3. Wait. Only on the user's explicit go-ahead: `git push origin lot/<slug>:main` (a fast-forward, never forced), then remove the lot branch on the remote and the clones, and set the index to `Done`. A release stays the user's own step.
+1. `git fetch origin`, then `git log lot/<slug>..origin/lot/<slug>` must be empty (else `git fetch origin lot/<slug>:lot/<slug>`). `git merge-base --is-ancestor origin/main lot/<slug>` succeeds: `main` has not moved, no worktree and no new checks, go to 3.
+2. `main` moved: rebase the lot branch in a temporary worktree, since the main checkout keeps its branch. First, for each blocked ticket, write its start commit (`git merge-base lot/<slug> <ticket branch>`) in its « Point d'étape »: without it, resuming would replay the commits of the rewritten lot.
+   - `lot_worktree="$(mktemp -d)/lot"`, `git worktree add "$lot_worktree" lot/<slug>`, then in that folder `git rebase origin/main`, install the dependencies, run the project's checks (with CI: lint and typecheck locally, the tests in CI) and `git push --force-with-lease origin lot/<slug>`.
+   - A local check that fails: push anyway (the lot branch is not `main`), report it and launch a session to fix it; nothing reaches `main` before the suite is green.
+   - A conflict: note the files (`git diff --name-only --diff-filter=U`), `git rebase --abort`, remove the worktree, name the files and stop. Nothing is pushed.
+   - `git worktree remove "$lot_worktree"`.
+3. The full suite, end-to-end included, is green on the final commit of the lot: read its CI run. CI does not run on `lot/**`: trigger it on the branch (`gh workflow run`) or open a pull request from the lot branch. Without CI, run it in a temporary worktree.
+4. Report to the user: steps delivered, steps blocked and why, `git log --oneline origin/main..lot/<slug>` per repository, and what to try by hand before merging (the sensitive steps first).
+5. Wait. Only on the user's explicit go-ahead: `git fetch origin`, then `git push origin lot/<slug>:main`, never forced. Refused because `main` moved again: start again at 1 and ask again. A release stays the user's own step.
+6. `git fetch origin`. Once `origin/main` and `lot/<slug>` are the same commit: `git branch -d lot/<slug>`, `git push origin --delete lot/<slug>`, `git merge --ff-only origin/main` when the main checkout is clean and on `main`, then set the index to `Done`.
 
 ## Questions about the lot
 
