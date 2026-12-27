@@ -16,6 +16,17 @@ trap 'rm -rf "$SANDBOX"' EXIT
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null NO_COLOR=1
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.com GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.com
 
+# Stands in for mise, which would otherwise read the machine's config and could install tools over the network.
+mkdir -p "$SANDBOX/fake-bin"
+cat >"$SANDBOX/fake-bin/mise" <<'EOF'
+#!/usr/bin/env bash
+[[ "$1 $2" == "exec --" ]] || exit 64
+shift 2
+FAKE_MISE_DIRECTORY="$PWD" FAKE_MISE_TRUSTED="${MISE_TRUSTED_CONFIG_PATHS:-}" exec "$@"
+EOF
+chmod +x "$SANDBOX/fake-bin/mise"
+export PATH="$SANDBOX/fake-bin:$PATH"
+
 passed_count=0
 failed_count=0
 test_counter=0
@@ -123,6 +134,14 @@ test_missing_clone_is_cloned_and_installed() {
     head_commit="$(git -C "$dev_root/devslot" rev-parse HEAD 2>/dev/null)"
     report "should clone a missing devslot, run its installer and record the commit" \
         "$(expect_equal "installer runs" 1 "$(count_installer_runs)")$(expect_equal "recorded commit" "$head_commit" "$(recorded_commit devslot)")$(expect_equal "exit status" 0 "$exit_status")"
+}
+
+test_installer_runs_with_the_versions_of_the_clone() {
+    start_test
+    create_origin devslot "echo \"\$FAKE_MISE_DIRECTORY|\$FAKE_MISE_TRUSTED\" >\"$scenario_root/mise.log\""
+    run_own_tools
+    report "should run the installer under mise exec in the clone, trusted for that run" \
+        "$(expect_equal "mise context" "$dev_root/devslot|$dev_root/devslot" "$(cat "$scenario_root/mise.log" 2>/dev/null)")"
 }
 
 test_unchanged_head_does_not_rebuild() {
@@ -315,6 +334,7 @@ test_check_is_read_only() {
 }
 
 test_missing_clone_is_cloned_and_installed
+test_installer_runs_with_the_versions_of_the_clone
 test_unchanged_head_does_not_rebuild
 test_new_upstream_commit_is_pulled_and_installed
 test_missing_binary_triggers_rebuild

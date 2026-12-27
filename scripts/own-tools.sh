@@ -9,6 +9,7 @@
 #   the build recipe stays in the tool's own repository: <clone>/scripts/install.sh, run only when HEAD differs from the
 #   commit recorded in ~/.local/state/dotfiles/own-tools/<tool>.commit (or the binary is missing); a failed installer
 #   leaves the recorded commit untouched, so the next run retries
+#   the installer runs under `mise exec` in the clone, so it gets the versions the clone asks for (missing ones are installed)
 #   --check ignores mise shims (they hand over to the binary mise finds, here the cargo one)
 #   exit status: 0, or 2 on a usage error; every other problem is a WARN so that `update` carries on
 # Override (used by the tests): OWN_TOOLS_DEV_ROOT, OWN_TOOLS_CONFIG_FILE, OWN_TOOLS_STATE_DIRECTORY,
@@ -156,6 +157,13 @@ has_installed_binary() {
     [[ -z "$binary" || -x "$CARGO_DIRECTORY/bin/$binary" ]]
 }
 
+# The clone picks its own tool versions (.node-version, .mise.toml), not the caller's. It is trusted for this run
+# only: its installer is about to be executed anyway.
+run_installer() {
+    local clone="$1"
+    (cd "$clone" && MISE_TRUSTED_CONFIG_PATHS="$clone" mise exec -- "./$INSTALLER_PATH")
+}
+
 install_tool() {
     local tool="$1" clone="$2" head_commit
     head_commit="$(git_in "$clone" rev-parse HEAD)"
@@ -167,7 +175,7 @@ install_tool() {
         warn "$tool has no $INSTALLER_PATH yet in $clone, nothing installed"
         return 0
     fi
-    if (cd "$clone" && "./$INSTALLER_PATH"); then
+    if run_installer "$clone"; then
         record_commit "$tool" "$head_commit"
         ok "$tool installed at ${head_commit:0:12}"
         return 0
