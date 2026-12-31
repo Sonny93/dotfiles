@@ -8,7 +8,8 @@ ${env_var.MACHINE_LABEL_MAGENTA}\
 ${env_var.MACHINE_LABEL_GREEN}\
 ${env_var.MACHINE_LABEL_RED}\
 ${env_var.MACHINE_LABEL_YELLOW}\
-${env_var.PROMPT_BADGE}\
+${env_var.MACHINE_LABEL_CYAN}\
+${env_var.MACHINE_LABEL_BLUE}\
 $directory\
 $git_branch\
 $git_status\
@@ -156,9 +157,6 @@ symbol = " "
 [hg_branch]
 symbol = " "
 
-[env_var.PROMPT_BADGE]
-format = "$env_value "
-
 [env_var.MACHINE_LABEL_MAGENTA]
 format = "[ $env_value ]($style) "
 style = "bold white bg:purple"
@@ -174,6 +172,14 @@ style = "bold white bg:red"
 [env_var.MACHINE_LABEL_YELLOW]
 format = "[ $env_value ]($style) "
 style = "bold black bg:yellow"
+
+[env_var.MACHINE_LABEL_CYAN]
+format = "[ $env_value ]($style) "
+style = "bold black bg:cyan"
+
+[env_var.MACHINE_LABEL_BLUE]
+format = "[ $env_value ]($style) "
+style = "bold white bg:blue"
 
 [hostname]
 ssh_only = false

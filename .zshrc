@@ -31,17 +31,30 @@ else
 fi
 MACHINE_BADGES=(🔴 🟠 🟡 🟢 🔵 🟣 🟤 ⚪ 🟥 🟧 🟨 🟩 🟦 🟪 🟫 ⬜)
 
+MACHINE_LABEL_COLORS=(MAGENTA GREEN YELLOW CYAN BLUE)
+
+compute_hostname_checksum() {
+  print -n "${HOST%%.*}" | cksum | cut -d' ' -f1
+}
+
 compute_machine_badge() {
-  local checksum
-  checksum=$(print -n "${HOST%%.*}" | cksum | cut -d' ' -f1)
-  print -r -- "${MACHINE_BADGES[$(( checksum % ${#MACHINE_BADGES} + 1 ))]}"
+  print -r -- "${MACHINE_BADGES[$(( $(compute_hostname_checksum) % ${#MACHINE_BADGES} + 1 ))]}"
+}
+
+# Red is never picked by checksum: it always means production.
+compute_machine_label_color() {
+  if [[ "${HOST%%.*}" == prod* ]]; then
+    print RED
+    return
+  fi
+  print -r -- "${MACHINE_LABEL_COLORS[$(( $(compute_hostname_checksum) % ${#MACHINE_LABEL_COLORS} + 1 ))]}"
 }
 
 export MACHINE_BADGE="${MACHINE_BADGE:-$(compute_machine_badge)}"
 
-# A machine named in ~/.zshenv (MACHINE_LABEL_<COLOR>) shows its label in the prompt instead of the emoji.
-if [[ -z "$MACHINE_LABEL_MAGENTA$MACHINE_LABEL_GREEN$MACHINE_LABEL_RED$MACHINE_LABEL_YELLOW" ]]; then
-  export PROMPT_BADGE="$MACHINE_BADGE"
+# The prompt shows the hostname, unless ~/.zshenv names the machine (MACHINE_LABEL_<COLOR>).
+if [[ -z "$MACHINE_LABEL_MAGENTA$MACHINE_LABEL_GREEN$MACHINE_LABEL_YELLOW$MACHINE_LABEL_CYAN$MACHINE_LABEL_BLUE$MACHINE_LABEL_RED" ]]; then
+  export "MACHINE_LABEL_$(compute_machine_label_color)=${(U)HOST%%.*}"
 fi
 
 eval "$(starship init zsh)"
