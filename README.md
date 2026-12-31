@@ -266,7 +266,7 @@ devslot (`ds`) and tunneler are the user's own tools, and the user wants their l
 
 zsh + [zinit](https://github.com/zdharma-continuum/zinit) (autosuggestions, syntax-highlighting) + [Starship](https://starship.rs) (prompt) + fzf (`Ctrl+R` / `Ctrl+T` / `Alt+C`) + fastfetch (alias `ff`). The `update` command is described in [The update command](#the-update-command). Keyboard shortcuts (Ctrl+arrows, Home/End, Delete…) come from Oh My Zsh's `key-bindings.zsh` file, loaded on its own through zinit. Every tool comes from mise, with a single config for all machines.
 
-Each machine gets a colored badge (emoji) computed from its hostname, shown in the tab title and in the prompt: no configuration. If two machines collide, rename one of them or add `export MACHINE_BADGE=🟢` to `~/.zshenv` on that machine. To name a machine in the prompt, add `export MACHINE_LABEL_MAGENTA=WORKSTATION` to the same file (`MAGENTA` or `GREEN`): a colored label replaces the emoji at the left of every prompt.
+Each machine gets a colored badge (emoji) computed from its hostname, shown in the tab title and in the prompt: no configuration. If two machines collide, rename one of them or add `export MACHINE_BADGE=🟢` to `~/.zshenv` on that machine. To name a machine in the prompt, add `export MACHINE_LABEL_MAGENTA=WORKSTATION` to the same file (`MAGENTA`, `GREEN`, `RED` or `YELLOW`): a colored label replaces the emoji at the left of every prompt.
 
 On dev machines, `git diff`, `git show` and `git log -p` go through delta (`.gitconfig`; `n` / `N` jump to the next / previous file). mise installs `delta`, `bat` and `ripgrep` there, not on servers.
 
