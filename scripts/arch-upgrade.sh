@@ -4,16 +4,19 @@
 #   meant for the `system` recipe, only when update.sh set UPDATE_LOG (quiet mode)
 #   the unit survives Ctrl+C, a closed terminal and a logout, and inhibits shutdown, sleep and the lid switch while it runs
 #   the root-owned transaction log is /var/log/dotfiles/pacman-<timestamp>.log; its path is shown and reported on failure
+#   an upgrade of systemd itself makes the unit look gone for a few seconds: only a lasting absence ends the wait
+#   Override: PACMAN_LOG_DIRECTORY_PATH, PACMAN_LOCK_FILE and PACMAN_POLL_SECONDS (used by the tests)
 set -euo pipefail
 
 SCRIPT_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
 readonly SCRIPT_PATH
 readonly SCRIPT_DIRECTORY="${SCRIPT_PATH%/*}"
-readonly PACMAN_LOG_DIRECTORY="/var/log/dotfiles"
-readonly PACMAN_LOCK_PATH="/var/lib/pacman/db.lck"
+readonly PACMAN_LOG_DIRECTORY="${PACMAN_LOG_DIRECTORY_PATH:-/var/log/dotfiles}"
+readonly PACMAN_LOCK_PATH="${PACMAN_LOCK_FILE:-/var/lib/pacman/db.lck}"
 readonly EXIT_SENTINEL="DOTFILES_PACMAN_EXIT"
 readonly NO_UPDATES_STATUS=2
-readonly POLL_SECONDS=1
+readonly POLL_SECONDS="${PACMAN_POLL_SECONDS:-1}"
+readonly GONE_UNIT_POLLS=30
 readonly NETWORK_TIMEOUT_SECONDS=60
 readonly KEPT_PACMAN_LOGS=14
 readonly PRUNE_SCRIPT='find "$1" -maxdepth 1 -type f -name "pacman-*.log" | sort | head -n "-$2" | xargs -r rm -f --'
@@ -117,13 +120,13 @@ leave_unit_running() {
 }
 
 follow_unit() {
-    local unit="$1" pacman_log="$2" alive
+    local unit="$1" pacman_log="$2" missing_poll_count=0
     trap 'leave_unit_running "$unit" "$pacman_log"' INT
     while true; do
-        alive=0
-        ! is_unit_alive "$unit" || alive=1
+        missing_poll_count=$((missing_poll_count + 1))
+        ! is_unit_alive "$unit" || missing_poll_count=0
         has_exit_status "$pacman_log" && break
-        [ "$alive" -eq 1 ] || break
+        [ "$missing_poll_count" -lt "$GONE_UNIT_POLLS" ] || break
         show_progress "$pacman_log"
         sleep "$POLL_SECONDS"
     done

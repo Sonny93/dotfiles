@@ -90,10 +90,58 @@ test_failed_preview_fails() {
     report "should fail with an ERROR when checkupdates fails for another reason" "$detail"
 }
 
+# start_upgrade_on_a_terminal <pacman exit line, empty for none>: accepts the prompt, with a systemctl that never sees the unit.
+start_upgrade_on_a_terminal() {
+    : >"$SANDBOX/log"
+    : >"$SANDBOX/report"
+    rm -rf "$SANDBOX/pacman-logs"
+    output="$(
+        env PATH="$SANDBOX/terminal-bin:$SANDBOX/bin:$PATH" TMPDIR="$SANDBOX" STUB_CHECKUPDATES_STATUS=0 STUB_EXIT_LINE="$1" \
+            PACMAN_LOG_DIRECTORY_PATH="$SANDBOX/pacman-logs" PACMAN_LOCK_FILE="$SANDBOX/no-lock" PACMAN_POLL_SECONDS=0.05 \
+            UPDATE_LOG="$SANDBOX/log" UPDATE_REPORT="$SANDBOX/report" NO_COLOR=1 \
+            script -qec "bash '$UPGRADE_SCRIPT'" /dev/null <<<"o" 2>&1
+    )"
+    exit_status=$?
+}
+
+write_terminal_stubs() {
+    mkdir -p "$SANDBOX/terminal-bin"
+    write_stub ../terminal-bin/systemctl 'exit 1'
+    write_stub ../terminal-bin/sudo 'case "$1" in
+    install) mkdir -p "${@: -1}" ;;
+    systemd-run)
+        [[ "$*" =~ append:([^ ]+) ]]
+        pacman_log="${BASH_REMATCH[1]}"
+        echo "checking for file conflicts..." >"$pacman_log"
+        [[ -z "$STUB_EXIT_LINE" ]] || (sleep 0.4 && echo "$STUB_EXIT_LINE" >>"$pacman_log") >/dev/null 2>&1 &
+        ;;
+esac'
+}
+
+test_unit_out_of_sight_is_waited_for() {
+    local detail=""
+    start_upgrade_on_a_terminal "DOTFILES_PACMAN_EXIT 0"
+    [[ "$exit_status" == 0 ]] || detail="exit status $exit_status"
+    [[ "$output" == *"✓ pacman upgrade (1 packages)"* ]] || detail="$detail output [$output]"
+    ! grep -q '^ERROR' "$SANDBOX/report" || detail="$detail report [$(cat "$SANDBOX/report")]"
+    report "should wait for pacman when systemd loses sight of its unit" "$detail"
+}
+
+test_unit_gone_for_good_fails() {
+    local detail=""
+    start_upgrade_on_a_terminal ""
+    [[ "$exit_status" == 1 ]] || detail="exit status $exit_status"
+    grep -q '^ERROR pacman upgrade failed' "$SANDBOX/report" || detail="$detail report [$(cat "$SANDBOX/report")]"
+    report "should fail when the unit is gone for good without an exit status" "$detail"
+}
+
 write_stubs
+write_terminal_stubs
 test_nothing_to_upgrade
 test_updates_without_terminal_skip_the_prompt
 test_failed_preview_fails
+test_unit_out_of_sight_is_waited_for
+test_unit_gone_for_good_fails
 
 echo "$passed_count passed, $failed_count failed"
 [[ "$failed_count" == 0 ]]
