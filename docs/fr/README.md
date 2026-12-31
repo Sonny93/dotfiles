@@ -309,9 +309,9 @@ Le repo est public et ne contient **jamais** de secret, d'identité ni d'infos s
 
 ## MOTD
 
-`scripts/motd.sh` affiche le même message sur toutes les machines à la connexion en SSH : un bandeau pleine largeur avec le nom de la machine sur sa couleur (voir [Shell](#shell)), la distribution, le noyau et la durée d'allumage, l'occupation de la RAM et du disque racine (vert, orange à partir de 75 %, rouge à partir de 90 %), les conteneurs Docker actifs et ta connexion précédente.
+`scripts/motd.sh` affiche le même message sur toutes les machines à l'ouverture d'une session : un bandeau pleine largeur avec le nom de la machine sur sa couleur (voir [Shell](#shell)), la distribution, le noyau et la durée d'allumage, l'occupation de la RAM et du disque racine (vert, orange à partir de 75 %, rouge à partir de 90 %), les conteneurs Docker actifs et ta connexion précédente.
 
-Il n'apparaît que dans un shell de connexion interactif avec `SSH_CONNECTION` défini : ni dans les sous-shells, après `exec zsh` ou dans les panneaux tmux, ni avec `ssh hôte commande`, `scp` ou les shells de Claude Code. Une source absente ou qui ne répond pas en une seconde masque seulement sa ligne.
+Il apparaît à chaque connexion SSH et, sur une machine avec écran, dans chaque nouvelle fenêtre, nouvel onglet ou nouveau panneau de terminal : ni dans les sous-shells, après `exec zsh` ou dans les panneaux tmux, ni avec `ssh hôte commande`, `scp`, les shells de Claude Code ou le terminal de VS Code. Une source absente ou qui ne répond pas en une seconde masque seulement sa ligne.
 
 Les alertes s'affichent en bas, seulement quand il y a quelque chose à signaler : unités systemd en échec (système et utilisateur), conteneurs en mauvaise santé, redémarrage nécessaire.
 

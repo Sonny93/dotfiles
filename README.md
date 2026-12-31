@@ -309,9 +309,9 @@ The repo is public and **never** contains a secret, an identity or server info:
 
 ## MOTD
 
-`scripts/motd.sh` prints the same message on every machine when you connect over SSH: a full-width band with the machine's name on its color (see [Shell](#shell)), the distribution, kernel and uptime, the RAM and root disk usage (green, orange from 75 %, red from 90 %), the running Docker containers and your previous login. The text is in French.
+`scripts/motd.sh` prints the same message on every machine when you open a session: a full-width band with the machine's name on its color (see [Shell](#shell)), the distribution, kernel and uptime, the RAM and root disk usage (green, orange from 75 %, red from 90 %), the running Docker containers and your previous login. The text is in French.
 
-It shows only in an interactive login shell with `SSH_CONNECTION` set: not in sub-shells, `exec zsh`, tmux panes, `ssh host command`, `scp` or Claude Code shells. A source that is missing or does not answer within a second hides its own line.
+It shows at every SSH connection and, on a machine with a screen, in every new terminal window, tab or split: not in sub-shells, `exec zsh`, tmux panes, `ssh host command`, `scp`, Claude Code shells or the VS Code terminal. A source that is missing or does not answer within a second hides its own line.
 
 Alerts appear at the bottom, only when there is something to report: failed systemd units (system and user), unhealthy containers, reboot needed.
 

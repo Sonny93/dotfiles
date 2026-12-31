@@ -57,8 +57,19 @@ if [[ -z "$MACHINE_LABEL_MAGENTA$MACHINE_LABEL_GREEN$MACHINE_LABEL_YELLOW$MACHIN
   export "MACHINE_LABEL_$(compute_machine_label_color)=${(U)HOST%%.*}"
 fi
 
-# Once per SSH connection: not in tmux panes, sub-shells, remote commands or Claude Code shells.
-if [[ -o interactive && -o login && -n $SSH_CONNECTION && $TERM != dumb && -z $TMUX$CLAUDECODE && -x $HOME/dotfiles/scripts/motd.sh ]]; then
+# True once per SSH connection, and once per terminal window, tab or split on a machine with a screen.
+# Never in tmux panes, sub-shells, remote commands, Claude Code shells or the VS Code terminal.
+is_new_terminal() {
+  [[ -o interactive && $TERM != dumb && -z $TMUX$CLAUDECODE ]] || return 1
+  if [[ -n $SSH_CONNECTION ]]; then
+    [[ -o login ]]
+    return
+  fi
+  [[ -n $WAYLAND_DISPLAY$DISPLAY && $TERM_PROGRAM != vscode && $MOTD_SHOWN_ON_TTY != $TTY ]]
+}
+
+if [[ -x $HOME/dotfiles/scripts/motd.sh ]] && is_new_terminal; then
+  export MOTD_SHOWN_ON_TTY=$TTY
   COLUMNS=$COLUMNS "$HOME/dotfiles/scripts/motd.sh"
 fi
 
