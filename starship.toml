@@ -10,6 +10,9 @@ ${env_var.MACHINE_LABEL_RED}\
 ${env_var.MACHINE_LABEL_YELLOW}\
 ${env_var.MACHINE_LABEL_CYAN}\
 ${env_var.MACHINE_LABEL_BLUE}\
+${env_var.MACHINE_LABEL_ORANGE}\
+${env_var.MACHINE_LABEL_PINK}\
+${env_var.MACHINE_LABEL_WHITE}\
 $directory\
 $git_branch\
 $git_status\
@@ -180,6 +183,18 @@ style = "bold black bg:cyan"
 [env_var.MACHINE_LABEL_BLUE]
 format = "[ $env_value ]($style) "
 style = "bold white bg:blue"
+
+[env_var.MACHINE_LABEL_ORANGE]
+format = "[ $env_value ]($style) "
+style = "bold black bg:208"
+
+[env_var.MACHINE_LABEL_PINK]
+format = "[ $env_value ]($style) "
+style = "bold black bg:218"
+
+[env_var.MACHINE_LABEL_WHITE]
+format = "[ $env_value ]($style) "
+style = "bold black bg:white"
 
 [hostname]
 ssh_only = false

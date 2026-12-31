@@ -31,7 +31,7 @@ else
 fi
 MACHINE_BADGES=(🔴 🟠 🟡 🟢 🔵 🟣 🟤 ⚪ 🟥 🟧 🟨 🟩 🟦 🟪 🟫 ⬜)
 
-MACHINE_LABEL_COLORS=(MAGENTA GREEN YELLOW CYAN BLUE)
+MACHINE_LABEL_COLORS=(GREEN CYAN ORANGE PINK YELLOW MAGENTA BLUE WHITE)
 
 compute_hostname_checksum() {
   print -n "${HOST%%.*}" | cksum | cut -d' ' -f1
@@ -53,7 +53,7 @@ compute_machine_label_color() {
 export MACHINE_BADGE="${MACHINE_BADGE:-$(compute_machine_badge)}"
 
 # The prompt shows the hostname, unless ~/.zshenv names the machine (MACHINE_LABEL_<COLOR>).
-if [[ -z "$MACHINE_LABEL_MAGENTA$MACHINE_LABEL_GREEN$MACHINE_LABEL_YELLOW$MACHINE_LABEL_CYAN$MACHINE_LABEL_BLUE$MACHINE_LABEL_RED" ]]; then
+if [[ -z "$MACHINE_LABEL_MAGENTA$MACHINE_LABEL_GREEN$MACHINE_LABEL_YELLOW$MACHINE_LABEL_CYAN$MACHINE_LABEL_BLUE$MACHINE_LABEL_ORANGE$MACHINE_LABEL_PINK$MACHINE_LABEL_WHITE$MACHINE_LABEL_RED" ]]; then
   export "MACHINE_LABEL_$(compute_machine_label_color)=${(U)HOST%%.*}"
 fi
 
