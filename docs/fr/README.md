@@ -266,7 +266,7 @@ devslot (`ds`) et tunneler sont les outils de l'utilisateur, qui veut toujours l
 
 zsh + [zinit](https://github.com/zdharma-continuum/zinit) (autosuggestions, syntax-highlighting) + [Starship](https://starship.rs) (prompt) + fzf (`Ctrl+R` / `Ctrl+T` / `Alt+C`) + fastfetch (alias `ff`). La commande `update` est décrite dans [La commande update](#la-commande-update). Les raccourcis clavier (Ctrl+flèches, Home/End, Suppr…) viennent du fichier `key-bindings.zsh` d'Oh My Zsh, chargé seul via zinit. Tous les outils viennent de mise, avec une seule config pour toutes les machines.
 
-Chaque machine reçoit une pastille colorée (emoji) calculée à partir de son nom d'hôte, affichée dans le titre d'onglet et dans le prompt : aucune configuration. En cas de collision entre deux machines, renommer l'une d'elles ou ajouter `export MACHINE_BADGE=🟢` dans `~/.zshenv` sur cette machine.
+Chaque machine reçoit une pastille colorée (emoji) calculée à partir de son nom d'hôte, affichée dans le titre d'onglet et dans le prompt : aucune configuration. En cas de collision entre deux machines, renommer l'une d'elles ou ajouter `export MACHINE_BADGE=🟢` dans `~/.zshenv` sur cette machine. Pour nommer une machine dans le prompt, ajouter `export MACHINE_LABEL_MAGENTA=WORKSTATION` au même fichier (`MAGENTA` ou `GREEN`) : une étiquette colorée remplace l'emoji à gauche de chaque prompt.
 
 Sur les machines de dev, `git diff`, `git show` et `git log -p` passent par delta (`.gitconfig` ; `n` / `N` sautent au fichier suivant / précédent). mise y installe `delta`, `bat` et `ripgrep`, pas sur les serveurs.
 

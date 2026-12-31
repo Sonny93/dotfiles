@@ -39,6 +39,11 @@ compute_machine_badge() {
 
 export MACHINE_BADGE="${MACHINE_BADGE:-$(compute_machine_badge)}"
 
+# A machine named in ~/.zshenv (MACHINE_LABEL_<COLOR>) shows its label in the prompt instead of the emoji.
+if [[ -z "$MACHINE_LABEL_MAGENTA$MACHINE_LABEL_GREEN" ]]; then
+  export PROMPT_BADGE="$MACHINE_BADGE"
+fi
+
 eval "$(starship init zsh)"
 eval "$(fzf --zsh)"
 

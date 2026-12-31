@@ -4,7 +4,9 @@ add_newline = false
 continuation_prompt = "[.](bright-black) "
 
 format = """
-${env_var.MACHINE_BADGE}\
+${env_var.MACHINE_LABEL_MAGENTA}\
+${env_var.MACHINE_LABEL_GREEN}\
+${env_var.PROMPT_BADGE}\
 $directory\
 $git_branch\
 $git_status\
@@ -152,8 +154,16 @@ symbol = " "
 [hg_branch]
 symbol = " "
 
-[env_var.MACHINE_BADGE]
+[env_var.PROMPT_BADGE]
 format = "$env_value "
+
+[env_var.MACHINE_LABEL_MAGENTA]
+format = "[ $env_value ]($style) "
+style = "bold white bg:purple"
+
+[env_var.MACHINE_LABEL_GREEN]
+format = "[ $env_value ]($style) "
+style = "bold black bg:green"
 
 [hostname]
 ssh_only = false
