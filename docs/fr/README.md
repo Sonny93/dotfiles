@@ -195,13 +195,13 @@ exec zsh
 | `just server` | Installer / mettre à jour un serveur, et enregistrer le rôle `server` dans `~/.config/dotfiles/role` : `system`, `shell`, `doctor-server` | | ✓ |
 | `just system` | Mettre à jour les paquets système (apt ou pacman) | ✓ | ✓ |
 | `just build-deps` | Installer la chaîne de compilation C du système, pour l'éditeur de liens de Rust et les modules Node natifs (Debian : `build-essential` ; Arch : `base-devel`) | ✓ | |
-| `just shell` | zsh, Starship et les outils mise du shell | ✓ | ✓ |
+| `just shell` | zsh, Starship, les outils mise du shell et un `~/.hushlogin` vide | ✓ | ✓ |
 | `just mise` | Installer / mettre à jour tous les outils de `mise/config.toml` | ✓ | |
 | `just git` | Config git du repo + hook gitleaks et shellcheck | ✓ | |
 | `just gh-auth` | Connexion GitHub via `gh`, utilisée par git en HTTPS | ✓ | |
 | `just claude` | Lier la config Claude Code (CLAUDE.md, RTK.md, agents, skills, config rtk) et fusionner les réglages et la config globale de base, désinstaller les plugins et marketplaces retirés de ceux-ci | ✓ | |
 | `just own-tools` | Cloner devslot (et les outils listés dans `~/.config/dotfiles/own-tools`) dans `~/dev/<outil>`, tirer `main` et lancer le `scripts/install.sh` du clone quand son commit a changé ; voir [Outils maison](#outils-maison) | ✓ | |
-| `just doctor-server` | Vérifier le shell | ✓ | ✓ |
+| `just doctor-server` | Vérifier le shell, et signaler en `WARN` l'ancien script MOTD encore actif | ✓ | ✓ |
 | `just doctor-dev` | Vérifier toute la machine de dev (lance aussi `doctor-server`), y compris delta, dont git a besoin comme pager ; signale en `WARN` un outil maison qui a dérivé de son clone, un `ds` qui ne vient pas du clone ou un second `ds` sur le `PATH` (avec la commande de retrait) ; signale en `INFO` un `NTFY_TOPIC` absent ; signale en `WARN`, avec la commande à lancer à la main et sans rien supprimer, les worktrees de `~/dev` et `~/dotfiles` qui traînent (déjà livrés, base non poussée, travail non livré, tous sans session Claude vivante) et les branches distantes déjà fusionnées dans la branche par défaut (refs locales, sans `git fetch`) | ✓ | |
 | `just clean-branches` | Supprimer les branches distantes fusionnées choisies dans une liste numérotée, après un `git fetch` et une confirmation ; une branche qui a bougé entre-temps est gardée, les branches locales ne sont jamais touchées, et chaque suppression affiche la commande qui la restaure | ✓ | |
 | `just test` | Lancer les tests de la barre d'état Claude (`claude/*.test.sh`), les tests des hooks Claude (`claude/hooks/*.test.sh`) et les tests des scripts partagés (`scripts/*.test.sh`) | ✓ | |
@@ -309,21 +309,14 @@ Le repo est public et ne contient **jamais** de secret, d'identité ni d'infos s
 
 ## MOTD
 
-> sudo nano /etc/update-motd.d/99-custom
+`scripts/motd.sh` affiche le même message sur toutes les machines à la connexion en SSH : un bandeau pleine largeur avec le nom de la machine sur sa couleur (voir [Shell](#shell)), la distribution, le noyau et la durée d'allumage, l'occupation de la RAM et du disque racine (vert, orange à partir de 75 %, rouge à partir de 90 %), les conteneurs Docker actifs et ta connexion précédente.
 
-```
-#!/bin/bash
+Il n'apparaît que dans un shell de connexion interactif avec `SSH_CONNECTION` défini : ni dans les sous-shells, après `exec zsh` ou dans les panneaux tmux, ni avec `ssh hôte commande`, `scp` ou les shells de Claude Code. Une source absente ou qui ne répond pas en une seconde masque seulement sa ligne.
 
-LAST_IP=$(last -n 2 $USER | awk 'NR==2{print $3}')
-LAST_DATE=$(last -n 2 $USER | awk 'NR==2{print $4, $5, $6, $7}')
+Les alertes s'affichent en bas, seulement quand il y a quelque chose à signaler : unités systemd en échec (système et utilisateur), conteneurs en mauvaise santé, redémarrage nécessaire.
 
-echo "$(figlet $(logname | sed 's/./\u&/'))"
-echo -e "\e[44m\e[97m  🔐 Dernière connexion : $LAST_DATE depuis $LAST_IP  \e[0m"
-echo ""
-echo "📅 $(date)"
-echo "🖥️  $(hostname | sed 's/./\u&/') — Linux $(uname -r)"
-echo "💾 RAM : $(free -h | awk '/Mem/{print $3"/"$2}') ($(free | awk '/Mem/{printf "%.0f%%", $3/$2*100}'))"
-echo "💿 Disque : $(df -h / | awk 'NR==2{print $3"/"$2" ("$5")"}')"
-echo "🌡️  Uptime : $(uptime -p)"
-echo ""
+`just shell` crée `~/.hushlogin`, pour que sshd n'affiche pas sa propre ligne « Last login ». Une machine qui a encore l'ancien script installé à la main le désactive avec (`just doctor-server` le signale) :
+
+```bash
+sudo chmod -x /etc/update-motd.d/99-custom
 ```

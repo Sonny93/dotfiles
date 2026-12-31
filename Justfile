@@ -92,6 +92,7 @@ shell:
     ln -sf {{dotfiles}}/.zshrc {{home}}/.zshrc
     ln -sf {{dotfiles}}/starship.toml {{home}}/.config/starship.toml
     ln -sf {{dotfiles}}/mise/config.toml {{home}}/.config/mise/config.toml
+    [ -e {{home}}/.hushlogin ] || touch {{home}}/.hushlogin
     mise trust {{dotfiles}}/mise/config.toml
     mise install {{shell_tools}}
     mise upgrade {{shell_tools}}
@@ -327,6 +328,9 @@ doctor-server:
         ok "machine role recorded: $recorded_role"
     else
         warn "no machine role recorded, run 'just dev' or 'just server'"
+    fi
+    if [ -x /etc/update-motd.d/99-custom ]; then
+        warn "old login message still enabled, run 'sudo chmod -x /etc/update-motd.d/99-custom'"
     fi
     if [ -x "$config_directory/update-hook" ]; then
         info "update hands off to $(readlink -f "$config_directory/update-hook")"

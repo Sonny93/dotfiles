@@ -195,13 +195,13 @@ exec zsh
 | `just server` | Install / update a server, and record the role `server` in `~/.config/dotfiles/role`: `system`, `shell`, `doctor-server` | | ✓ |
 | `just system` | Update the system packages (apt or pacman) | ✓ | ✓ |
 | `just build-deps` | Install the system C toolchain, for the Rust linker and native Node modules (Debian: `build-essential`; Arch: `base-devel`) | ✓ | |
-| `just shell` | zsh, Starship and the shell's mise tools | ✓ | ✓ |
+| `just shell` | zsh, Starship, the shell's mise tools and an empty `~/.hushlogin` | ✓ | ✓ |
 | `just mise` | Install / update every tool in `mise/config.toml` | ✓ | |
 | `just git` | The repo's git config + gitleaks and shellcheck hook | ✓ | |
 | `just gh-auth` | GitHub sign-in through `gh`, used by git over HTTPS | ✓ | |
 | `just claude` | Link the Claude Code config (CLAUDE.md, RTK.md, agents, skills, rtk config) and merge the base settings and global config, uninstall the plugins and marketplaces dropped from them | ✓ | |
 | `just own-tools` | Clone devslot (and the tools listed in `~/.config/dotfiles/own-tools`) into `~/dev/<tool>`, pull `main` and run the clone's `scripts/install.sh` when its commit changed; see [Own tools](#own-tools) | ✓ | |
-| `just doctor-server` | Check the shell | ✓ | ✓ |
+| `just doctor-server` | Check the shell, and report as `WARN` the former MOTD script still enabled | ✓ | ✓ |
 | `just doctor-dev` | Check the whole dev machine (also runs `doctor-server`), including delta, which git needs as its pager; reports as `WARN` an own tool that drifted from its clone, a `ds` that does not come from the clone or a second `ds` on the `PATH` (with the removal command); reports an unset `NTFY_TOPIC` as `INFO`; reports as `WARN`, with the command to run by hand and never removing anything, the worktrees of `~/dev` and `~/dotfiles` that linger (already delivered, base not pushed, unshipped work, all without a live Claude session) and the remote branches already merged into the default branch (local refs only, no `git fetch`) | ✓ | |
 | `just clean-branches` | Delete the merged remote branches picked from a numbered list, after a `git fetch` and a confirmation; a branch that moved meanwhile is kept, local branches are never touched, and each deletion prints the command that restores it | ✓ | |
 | `just test` | Run the Claude status line tests (`claude/*.test.sh`), the Claude hook tests (`claude/hooks/*.test.sh`) and the shared script tests (`scripts/*.test.sh`) | ✓ | |
@@ -309,21 +309,14 @@ The repo is public and **never** contains a secret, an identity or server info:
 
 ## MOTD
 
-> sudo nano /etc/update-motd.d/99-custom
+`scripts/motd.sh` prints the same message on every machine when you connect over SSH: a full-width band with the machine's name on its color (see [Shell](#shell)), the distribution, kernel and uptime, the RAM and root disk usage (green, orange from 75 %, red from 90 %), the running Docker containers and your previous login. The text is in French.
 
-```
-#!/bin/bash
+It shows only in an interactive login shell with `SSH_CONNECTION` set: not in sub-shells, `exec zsh`, tmux panes, `ssh host command`, `scp` or Claude Code shells. A source that is missing or does not answer within a second hides its own line.
 
-LAST_IP=$(last -n 2 $USER | awk 'NR==2{print $3}')
-LAST_DATE=$(last -n 2 $USER | awk 'NR==2{print $4, $5, $6, $7}')
+Alerts appear at the bottom, only when there is something to report: failed systemd units (system and user), unhealthy containers, reboot needed.
 
-echo "$(figlet $(logname | sed 's/./\u&/'))"
-echo -e "\e[44m\e[97m  🔐 Dernière connexion : $LAST_DATE depuis $LAST_IP  \e[0m"
-echo ""
-echo "📅 $(date)"
-echo "🖥️  $(hostname | sed 's/./\u&/') — Linux $(uname -r)"
-echo "💾 RAM : $(free -h | awk '/Mem/{print $3"/"$2}') ($(free | awk '/Mem/{printf "%.0f%%", $3/$2*100}'))"
-echo "💿 Disque : $(df -h / | awk 'NR==2{print $3"/"$2" ("$5")"}')"
-echo "🌡️  Uptime : $(uptime -p)"
-echo ""
+`just shell` creates `~/.hushlogin`, so that sshd does not print its own "Last login" line. A machine that still has the former hand-installed script turns it off with (`just doctor-server` reports it):
+
+```bash
+sudo chmod -x /etc/update-motd.d/99-custom
 ```

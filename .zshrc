@@ -57,6 +57,11 @@ if [[ -z "$MACHINE_LABEL_MAGENTA$MACHINE_LABEL_GREEN$MACHINE_LABEL_YELLOW$MACHIN
   export "MACHINE_LABEL_$(compute_machine_label_color)=${(U)HOST%%.*}"
 fi
 
+# Once per SSH connection: not in tmux panes, sub-shells, remote commands or Claude Code shells.
+if [[ -o interactive && -o login && -n $SSH_CONNECTION && $TERM != dumb && -z $TMUX$CLAUDECODE && -x $HOME/dotfiles/scripts/motd.sh ]]; then
+  COLUMNS=$COLUMNS "$HOME/dotfiles/scripts/motd.sh"
+fi
+
 eval "$(starship init zsh)"
 eval "$(fzf --zsh)"
 
